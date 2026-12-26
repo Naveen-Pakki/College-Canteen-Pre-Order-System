@@ -49,3 +49,7 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 
+# Runtime uploaded food images
+uploads/foods/*
+!uploads/foods/.gitkeep
+
