@@ -108,6 +108,10 @@ public class Order {
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
 
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    @Builder.Default
+    private List<Payment> payments = new ArrayList<>();
+
     public void addItem(OrderItem item) {
         items.add(item);
         item.setOrder(this);
@@ -116,6 +120,11 @@ public class Order {
     public void removeItem(OrderItem item) {
         items.remove(item);
         item.setOrder(null);
+    }
+
+    public void addPayment(Payment payment) {
+        payments.add(payment);
+        payment.setOrder(this);
     }
 }
 

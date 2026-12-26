@@ -5,6 +5,7 @@ import com.pragati.canteen.security.CustomUserDetailsService;
 import com.pragati.canteen.security.JwtAuthenticationEntryPoint;
 import com.pragati.canteen.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,6 +25,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -40,6 +42,9 @@ public class SecurityConfig {
     private final JwtAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
     private final CustomUserDetailsService userDetailsService;
+
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}")
+    private String allowedOriginsRaw;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -72,6 +77,7 @@ public class SecurityConfig {
                 // Public Endpoints
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/admin/login").permitAll()
+                .requestMatchers("/api/payments/webhook", "/api/payment/razorpay/webhook").permitAll()
                 .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers("/actuator/**").permitAll()
                 .requestMatchers("/error").permitAll()
@@ -81,10 +87,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/student/**", "/api/test/student").hasRole("STUDENT")
                 .requestMatchers("/api/faculty/**", "/api/test/faculty").hasRole("FACULTY")
 
-                // Student & Faculty Food Browsing, Cart Management & Orders
+                // Student & Faculty Food Browsing, Cart Management, Orders, Payments & Notifications
                 .requestMatchers("/api/foods/**", "/api/menu/**").hasAnyRole("STUDENT", "FACULTY", "ADMIN")
                 .requestMatchers("/api/cart/**").hasAnyRole("STUDENT", "FACULTY", "ADMIN")
                 .requestMatchers("/api/orders/**").hasAnyRole("STUDENT", "FACULTY", "ADMIN")
+                .requestMatchers("/api/payments/**", "/api/payment/**").hasAnyRole("STUDENT", "FACULTY", "ADMIN")
+                .requestMatchers("/api/notifications/**").hasAnyRole("STUDENT", "FACULTY", "ADMIN")
 
                 // Authenticated Profile / Session Endpoints
                 .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
@@ -101,10 +109,14 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        List<String> origins = Arrays.stream(allowedOriginsRaw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+        configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
-        configuration.setExposedHeaders(List.of("Authorization"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "X-Idempotency-Key"));
+        configuration.setExposedHeaders(List.of("Authorization", "Content-Disposition"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

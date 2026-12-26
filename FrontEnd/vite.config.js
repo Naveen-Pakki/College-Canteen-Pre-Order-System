@@ -6,7 +6,20 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    host: true
+    host: '127.0.0.1'
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            return 'vendor';
+          }
+          if (id.includes('/src/admin/')) {
+            return 'portal-admin';
+          }
+        }
+      }
+    }
   }
 })
-

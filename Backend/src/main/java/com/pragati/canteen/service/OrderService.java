@@ -10,12 +10,14 @@ import com.pragati.canteen.exception.ResourceNotFoundException;
 import com.pragati.canteen.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,7 +35,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class OrderService {
 
     private final OrderRepository orderRepository;
@@ -43,6 +44,49 @@ public class OrderService {
     private final UserRepository userRepository;
     private final CanteenBusinessRuleService businessRuleService;
     private final OrderLifecycleValidator lifecycleValidator;
+    private final OrderStatusHistoryService orderStatusHistoryService;
+    private final NotificationService notificationService;
+    private final PaymentRepository paymentRepository;
+
+    public OrderService(
+            OrderRepository orderRepository,
+            OrderItemRepository orderItemRepository,
+            CartRepository cartRepository,
+            FoodItemRepository foodItemRepository,
+            UserRepository userRepository,
+            CanteenBusinessRuleService businessRuleService,
+            OrderLifecycleValidator lifecycleValidator,
+            OrderStatusHistoryService orderStatusHistoryService,
+            NotificationService notificationService
+    ) {
+        this(orderRepository, orderItemRepository, cartRepository, foodItemRepository, userRepository,
+                businessRuleService, lifecycleValidator, orderStatusHistoryService, notificationService, null);
+    }
+
+    @Autowired
+    public OrderService(
+            OrderRepository orderRepository,
+            OrderItemRepository orderItemRepository,
+            CartRepository cartRepository,
+            FoodItemRepository foodItemRepository,
+            UserRepository userRepository,
+            CanteenBusinessRuleService businessRuleService,
+            OrderLifecycleValidator lifecycleValidator,
+            OrderStatusHistoryService orderStatusHistoryService,
+            NotificationService notificationService,
+            PaymentRepository paymentRepository
+    ) {
+        this.orderRepository = orderRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.cartRepository = cartRepository;
+        this.foodItemRepository = foodItemRepository;
+        this.userRepository = userRepository;
+        this.businessRuleService = businessRuleService;
+        this.lifecycleValidator = lifecycleValidator;
+        this.orderStatusHistoryService = orderStatusHistoryService;
+        this.notificationService = notificationService;
+        this.paymentRepository = paymentRepository;
+    }
 
     // Standard 5% GST tax rate for university canteen food operations
     private static final BigDecimal TAX_RATE = new BigDecimal("0.05");
@@ -187,6 +231,17 @@ public class OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
+        if (orderStatusHistoryService != null) {
+            orderStatusHistoryService.recordStatusChange(
+                    savedOrder,
+                    null,
+                    OrderStatus.PENDING_PAYMENT,
+                    user.getRegistrationId(),
+                    user.getRole() != null ? user.getRole().name() : "USER",
+                    "Order placed. Inventory reserved; awaiting payment confirmation."
+            );
+        }
+
         // 9. Clear the User's Shopping Cart
         cart.clearItems();
         cartRepository.save(cart);
@@ -267,6 +322,8 @@ public class OrderService {
             lifecycleValidator.validateCustomerCancellation(order.getOrderStatus());
         }
 
+        OrderStatus previousStatus = order.getOrderStatus();
+
         // Release stock exactly once
         restoreStockIfReserved(order);
 
@@ -279,6 +336,21 @@ public class OrderService {
         }
 
         Order saved = orderRepository.save(order);
+
+        if (orderStatusHistoryService != null && previousStatus != OrderStatus.CANCELLED) {
+            orderStatusHistoryService.recordStatusChange(
+                    saved,
+                    previousStatus,
+                    OrderStatus.CANCELLED,
+                    user.getRegistrationId(),
+                    user.getRole() != null ? user.getRole().name() : "USER",
+                    saved.getCancellationReason()
+            );
+        }
+        if (notificationService != null && previousStatus != OrderStatus.CANCELLED) {
+            notificationService.notifyOrderCancelled(saved, saved.getCancellationReason());
+        }
+
         log.info("Order id={} cancelled by user '{}'. Reason: {}", orderId, user.getRegistrationId(), order.getCancellationReason());
         return OrderDto.fromEntity(saved);
     }
@@ -288,9 +360,55 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public Page<OrderDto> getAllOrdersAdmin(OrderStatus status, String search, Pageable pageable) {
+        return getAllOrdersAdmin(status, null, null, null, null, null, search, pageable);
+    }
+
+    /**
+     * Admin: Extended filtering by order status, payment status, date range, customer account, and text search.
+     */
+    @Transactional(readOnly = true)
+    public Page<OrderDto> getAllOrdersAdmin(
+            OrderStatus status,
+            PaymentStatus paymentStatus,
+            LocalDate startDate,
+            LocalDate endDate,
+            Long userId,
+            String registrationId,
+            String search,
+            Pageable pageable
+    ) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new InvalidOperationException("Invalid date range: startDate cannot be after endDate.");
+        }
+
+        LocalDateTime startDateTime = startDate != null ? startDate.atStartOfDay() : null;
+        LocalDateTime endDateTime = endDate != null ? endDate.plusDays(1).atStartOfDay() : null;
         String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
-        return orderRepository.searchOrdersAdmin(status, cleanSearch, pageable)
-                .map(OrderDto::fromEntity);
+        String cleanRegId = (registrationId != null && !registrationId.trim().isEmpty()) ? registrationId.trim() : null;
+
+        return orderRepository.filterOrdersAdmin(
+                status,
+                paymentStatus,
+                startDateTime,
+                endDateTime,
+                userId,
+                cleanRegId,
+                cleanSearch,
+                pageable
+        ).map(OrderDto::fromEntity);
+    }
+
+    /**
+     * Admin: Retrieves full order details including payment transaction history.
+     */
+    @Transactional(readOnly = true)
+    public OrderDto getOrderDetailsAdmin(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order with ID " + orderId + " not found."));
+        List<Payment> payments = paymentRepository != null
+                ? paymentRepository.findByOrderIdOrderByCreatedAtDesc(orderId)
+                : List.of();
+        return OrderDto.fromEntityWithPayments(order, payments);
     }
 
     /**
@@ -301,8 +419,10 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order with ID " + orderId + " not found."));
 
+        OrderStatus previousStatus = order.getOrderStatus();
+        PaymentStatus previousPaymentStatus = order.getPaymentStatus();
         OrderStatus targetStatus = request.getOrderStatus();
-        lifecycleValidator.validateTransition(order.getOrderStatus(), targetStatus);
+        lifecycleValidator.validateTransition(previousStatus, targetStatus);
 
         // If transitioning to a cancellation, failure, or expiration state, restore reserved stock exactly once
         if (targetStatus == OrderStatus.CANCELLED ||
@@ -328,6 +448,26 @@ public class OrderService {
         }
 
         Order saved = orderRepository.save(order);
+
+        if (orderStatusHistoryService != null && previousStatus != targetStatus) {
+            String remarks = (request.getAdminNote() != null && !request.getAdminNote().trim().isEmpty())
+                    ? request.getAdminNote().trim()
+                    : (saved.getCancellationReason() != null && targetStatus == OrderStatus.CANCELLED
+                            ? saved.getCancellationReason()
+                            : "Order status updated to " + targetStatus.getDisplayName() + ".");
+            orderStatusHistoryService.recordStatusChange(
+                    saved,
+                    previousStatus,
+                    targetStatus,
+                    resolveCurrentActorName("ADMIN"),
+                    "ADMIN",
+                    remarks
+            );
+        }
+        if (notificationService != null && previousStatus != targetStatus) {
+            dispatchNotificationForAdminTransition(saved, previousPaymentStatus, targetStatus);
+        }
+
         log.info("Admin updated order id={} to status={}", orderId, targetStatus);
         return OrderDto.fromEntity(saved);
     }
@@ -340,14 +480,40 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order with ID " + orderId + " not found."));
 
-        lifecycleValidator.validateTransition(order.getOrderStatus(), OrderStatus.CONFIRMED);
+        OrderStatus previousStatus = order.getOrderStatus();
+        lifecycleValidator.validateTransition(previousStatus, OrderStatus.CONFIRMED);
 
         order.setOrderStatus(OrderStatus.CONFIRMED);
         order.setPaymentStatus(PaymentStatus.SUCCESS);
-        order.setRazorpayPaymentId(razorpayPaymentId);
-        order.setRazorpayOrderId(razorpayOrderId);
+        if (razorpayPaymentId != null) {
+            order.setRazorpayPaymentId(razorpayPaymentId);
+        }
+        if (razorpayOrderId != null) {
+            order.setRazorpayOrderId(razorpayOrderId);
+        }
 
         Order saved = orderRepository.save(order);
+
+        if (orderStatusHistoryService != null && previousStatus != OrderStatus.CONFIRMED) {
+            String actor = resolveCurrentActorName("PAYMENT_GATEWAY");
+            String role = "PAYMENT_GATEWAY".equals(actor) ? "SYSTEM" : resolveCurrentActorRole("SYSTEM");
+            String remarks = razorpayPaymentId != null
+                    ? "Payment verified (Razorpay ID: " + razorpayPaymentId + "). Order confirmed."
+                    : "Payment verified via gateway. Order confirmed.";
+            orderStatusHistoryService.recordStatusChange(
+                    saved,
+                    previousStatus,
+                    OrderStatus.CONFIRMED,
+                    actor,
+                    role,
+                    remarks
+            );
+        }
+        if (notificationService != null) {
+            notificationService.notifyPaymentSuccess(saved, razorpayPaymentId);
+            notificationService.notifyOrderConfirmed(saved);
+        }
+
         log.info("Payment confirmed for order id={} (paymentId={})", orderId, razorpayPaymentId);
         return OrderDto.fromEntity(saved);
     }
@@ -365,10 +531,21 @@ public class OrderService {
 
         int count = 0;
         for (Order order : expiredOrders) {
+            OrderStatus previousStatus = order.getOrderStatus();
             restoreStockIfReserved(order);
             order.setOrderStatus(OrderStatus.EXPIRED);
             order.setAdminNote("Order expired due to unpaid checkout window timeout (15 mins).");
-            orderRepository.save(order);
+            Order savedExpired = orderRepository.save(order);
+            if (orderStatusHistoryService != null && previousStatus != OrderStatus.EXPIRED) {
+                orderStatusHistoryService.recordStatusChange(
+                        savedExpired,
+                        previousStatus,
+                        OrderStatus.EXPIRED,
+                        resolveCurrentActorName("SYSTEM_EXPIRY_SCHEDULER"),
+                        "SYSTEM",
+                        "Order expired due to unpaid checkout window timeout (15 mins)."
+                );
+            }
             count++;
         }
 
@@ -376,6 +553,19 @@ public class OrderService {
             log.info("Expired {} unpaid orders and restored inventory.", count);
         }
         return count;
+    }
+
+    /**
+     * Automatic scheduled sweep: Runs every 60 seconds to expire unpaid orders past the 15-minute checkout window.
+     */
+    @Transactional
+    @Scheduled(fixedDelay = 60000)
+    public void scheduledUnpaidOrderExpirySweep() {
+        try {
+            expireUnpaidOrders();
+        } catch (Exception e) {
+            log.error("Error during scheduled unpaid order expiry sweep: {}", e.getMessage());
+        }
     }
 
     /**
@@ -420,6 +610,50 @@ public class OrderService {
             orderNum = String.format("PU-%d-%06d", year, randomNum);
         } while (orderRepository.findByOrderNumber(orderNum).isPresent());
         return orderNum;
+    }
+
+    /**
+     * Dispatches notifications matching admin lifecycle stage transitions.
+     */
+    private void dispatchNotificationForAdminTransition(
+            Order order,
+            PaymentStatus previousPaymentStatus,
+            OrderStatus targetStatus
+    ) {
+        switch (targetStatus) {
+            case CONFIRMED -> {
+                if (previousPaymentStatus != PaymentStatus.SUCCESS && order.getPaymentStatus() == PaymentStatus.SUCCESS) {
+                    notificationService.notifyPaymentSuccess(order, order.getRazorpayPaymentId());
+                }
+                notificationService.notifyOrderConfirmed(order);
+            }
+            case PREPARING -> notificationService.notifyOrderPreparing(order);
+            case READY_FOR_PICKUP -> notificationService.notifyOrderReady(order);
+            case COMPLETED -> notificationService.notifyOrderCompleted(order);
+            case CANCELLED -> notificationService.notifyOrderCancelled(order, order.getCancellationReason());
+            case PAYMENT_FAILED -> notificationService.notifyPaymentFailed(order, order.getCancellationReason());
+            default -> {
+            }
+        }
+    }
+
+    private String resolveCurrentActorName(String fallback) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            return auth.getName();
+        }
+        return fallback;
+    }
+
+    private String resolveCurrentActorRole(String fallback) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getAuthorities() != null && !auth.getAuthorities().isEmpty()) {
+            String authority = auth.getAuthorities().iterator().next().getAuthority();
+            if (authority != null) {
+                return authority.startsWith("ROLE_") ? authority.substring(5) : authority;
+            }
+        }
+        return fallback;
     }
 
     /**

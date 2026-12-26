@@ -3,11 +3,20 @@ import { useTime } from '../../context/TimeContext';
 import { DietaryBadge } from '../ui/Badge';
 import { Plus, Minus, Trash2, AlertTriangle, AlertCircle } from 'lucide-react';
 
-export const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
-  const { getItemStatus } = useTime();
+export const CartItem = ({ item, onUpdateQuantity, onRemove, disabled = false }) => {
+  const { getItemStatus, isSimulated } = useTime();
   const statusInfo = getItemStatus(item);
 
-  const isInvalid = !statusInfo.isOpen;
+  const backendInvalid =
+    !isSimulated &&
+    (!item.active || !item.availableToday || !item.stockSufficient || !item.orderingWindowOpen);
+  const isInvalid = backendInvalid || !statusInfo.isOpen;
+  const invalidReason =
+    !item.stockSufficient
+      ? `Only ${item.availableStock} left in stock. Please adjust quantity.`
+      : (item.orderingWindowMessage && !item.orderingWindowOpen)
+      ? item.orderingWindowMessage
+      : statusInfo.message;
 
   return (
     <div className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
@@ -50,7 +59,7 @@ export const CartItem = ({ item, onUpdateQuantity, onRemove }) => {
           {isInvalid && (
             <p className="text-[11px] font-bold text-rose-700 dark:text-rose-400 mt-1 flex items-center gap-1">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>{statusInfo.message || 'Ordering is closed. Please remove to checkout.'}</span>
+              <span>{invalidReason || 'Ordering is closed. Please remove to checkout.'}</span>
             </p>
           )}
         </div>

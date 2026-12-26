@@ -60,12 +60,13 @@ public class FoodImageService {
         }
 
         String originalFilename = StringUtils.cleanPath(file.getOriginalFilename() != null ? file.getOriginalFilename() : "image.jpg");
-        String extension = "";
+        String extension = ".jpg";
         int dotIndex = originalFilename.lastIndexOf('.');
         if (dotIndex >= 0) {
-            extension = originalFilename.substring(dotIndex).toLowerCase();
-        } else {
-            extension = ".jpg";
+            String candidateExt = originalFilename.substring(dotIndex).toLowerCase();
+            if (Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif").contains(candidateExt)) {
+                extension = candidateExt;
+            }
         }
 
         String uniqueFileName = UUID.randomUUID() + extension;
@@ -74,7 +75,10 @@ public class FoodImageService {
             Path targetDirectory = Paths.get(uploadDir).toAbsolutePath().normalize();
             Files.createDirectories(targetDirectory);
 
-            Path destinationPath = targetDirectory.resolve(uniqueFileName);
+            Path destinationPath = targetDirectory.resolve(uniqueFileName).normalize();
+            if (!destinationPath.startsWith(targetDirectory)) {
+                throw new InvalidOperationException("Invalid target upload path.");
+            }
             try (InputStream inputStream = file.getInputStream()) {
                 Files.copy(inputStream, destinationPath, StandardCopyOption.REPLACE_EXISTING);
             }

@@ -1,7 +1,9 @@
 package com.pragati.canteen.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pragati.canteen.entity.Order;
+import com.pragati.canteen.entity.Payment;
 import com.pragati.canteen.enums.OrderStatus;
 import com.pragati.canteen.enums.PaymentStatus;
 import lombok.*;
@@ -48,6 +50,9 @@ public class OrderDto {
     private String cancellationReason;
     private LocalDateTime createdAt;
     private List<OrderItemDto> items;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private List<PaymentDto> payments;
 
     // Frontend compatibility properties
     @JsonProperty("status")
@@ -104,6 +109,16 @@ public class OrderDto {
                 .createdAt(order.getCreatedAt())
                 .items(itemDtos)
                 .build();
+    }
+
+    public static OrderDto fromEntityWithPayments(Order order, List<Payment> paymentRecords) {
+        OrderDto dto = fromEntity(order);
+        if (paymentRecords != null) {
+            dto.setPayments(paymentRecords.stream().map(PaymentDto::fromEntity).collect(Collectors.toList()));
+        } else {
+            dto.setPayments(new ArrayList<>());
+        }
+        return dto;
     }
 }
 

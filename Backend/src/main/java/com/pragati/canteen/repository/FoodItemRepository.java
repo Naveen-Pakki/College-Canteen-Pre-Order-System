@@ -27,6 +27,20 @@ public interface FoodItemRepository extends JpaRepository<FoodItem, Long> {
 
     long countByCategoryIdAndActiveTrue(Long categoryId);
 
+    long countByActiveTrue();
+
+    long countByActiveTrueAndAvailableStockBetween(int min, int max);
+
+    long countByActiveTrueAndAvailableStockLessThanEqual(int threshold);
+
+    long countByActiveTrueAndAvailableStock(int stock);
+
+    List<FoodItem> findByActiveTrueAndAvailableStockBetweenOrderByAvailableStockAscFoodNameAsc(int min, int max);
+
+    List<FoodItem> findByActiveTrueAndAvailableStockOrderByFoodNameAsc(int stock);
+
+    List<FoodItem> findByActiveTrueOrderByAvailableStockAscFoodNameAsc();
+
     boolean existsByFoodNameIgnoreCaseAndCategoryId(String foodName, Long categoryId);
 
     boolean existsByFoodNameIgnoreCaseAndCategoryIdAndIdNot(String foodName, Long categoryId, Long id);

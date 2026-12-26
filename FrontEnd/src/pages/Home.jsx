@@ -1,44 +1,57 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { MenuCard } from '../components/menu/MenuCard';
 import { useOrders } from '../context/OrderContext';
-import { useAuth } from '../context/AuthContext';
 import { useTime } from '../context/TimeContext';
+import { formatOrderStatusLabel, normalizeOrderStatus } from '../utils/orderHelpers';
 import {
   Clock,
-  QrCode,
-  Calendar,
   ArrowRight,
-  Sparkles,
-  ShoppingBag,
-  CheckCircle2,
-  AlertCircle
+  Sparkles
 } from 'lucide-react';
 
 export const Home = () => {
-  const { menuItems, orders } = useOrders();
-  const { currentUser } = useAuth();
-  const { currentMealPhase, schedules } = useTime();
-  const navigate = useNavigate();
+  const { menuItems, dailyMenuItems, categories: backendCategories, orders } = useOrders();
+  const { schedules } = useTime();
 
   // Find user's active order if any
-  const activeOrder = orders.find(o => 
-    o.status === 'CONFIRMED' || o.status === 'PREPARING' || o.status === 'READY FOR PICKUP'
-  );
+  const activeOrder = orders.find((o) => {
+    const st = normalizeOrderStatus(o.orderStatus || o.status);
+    return st === 'CONFIRMED' || st === 'PREPARING' || st === 'READY_FOR_PICKUP';
+  });
 
-  // Popular & today's available items
-  const popularItems = menuItems.filter(i => i.isPopular && i.isAvailable !== false).slice(0, 4);
-  const todaysAvailable = menuItems.filter(i => i.isAvailable !== false).slice(0, 8);
+  // Popular & today's available items (prefer backend Daily Menu if populated)
+  const popularItems = menuItems.filter((i) => i.isPopular && i.isAvailable !== false).slice(0, 4);
+  const dailyFoodItems = dailyMenuItems
+    .filter((dm) => dm.available && dm.foodItem && dm.foodItem.isAvailable !== false)
+    .map((dm) => dm.foodItem);
+  const todaysAvailable = (dailyFoodItems.length > 0 ? dailyFoodItems : menuItems.filter((i) => i.isAvailable !== false)).slice(0, 8);
 
-  const categories = [
-    { name: "Morning Tiffins", icon: "🥞", time: `${schedules.breakfast.start} - ${schedules.breakfast.end}` },
-    { name: "Lunch Pre-Orders", icon: "🍱", time: `Pre-order before ${schedules.lunch.end}` },
-    { name: "Evening Snacks", icon: "🥟", time: `${schedules.eveningSnacks.start} - ${schedules.eveningSnacks.end}` },
-    { name: "All-Day Items", icon: "🍨", time: "Available All Day" },
-    { name: "Cakes / Special Orders", icon: "🎂", time: `Book before ${schedules.cake.end}` }
-  ];
+  const categoryVisuals = {
+    Breakfast: { icon: '🥞', time: `${schedules.breakfast.start} - ${schedules.breakfast.end}` },
+    Lunch: { icon: '🍱', time: `Pre-order before ${schedules.lunch.end}` },
+    'Evening Snacks': { icon: '🥟', time: `${schedules.eveningSnacks.start} - ${schedules.eveningSnacks.end}` },
+    Beverages: { icon: '☕', time: 'Available All Day' },
+    Cakes: { icon: '🎂', time: `Book before ${schedules.cake.end}` },
+    'Ice Creams': { icon: '🍨', time: 'Available All Day' },
+    'Packaged Snacks': { icon: '🥨', time: 'Available All Day' }
+  };
+
+  const categories = backendCategories.length > 0
+    ? backendCategories.slice(0, 5).map((cat) => ({
+        name: cat.categoryName,
+        icon: categoryVisuals[cat.categoryName]?.icon || '🍽️',
+        time: categoryVisuals[cat.categoryName]?.time || 'Campus Canteen'
+      }))
+    : [
+        { name: 'Breakfast', icon: '🥞', time: `${schedules.breakfast.start} - ${schedules.breakfast.end}` },
+        { name: 'Lunch', icon: '🍱', time: `Pre-order before ${schedules.lunch.end}` },
+        { name: 'Evening Snacks', icon: '🥟', time: `${schedules.eveningSnacks.start} - ${schedules.eveningSnacks.end}` },
+        { name: 'Ice Creams', icon: '🍨', time: 'Available All Day' },
+        { name: 'Cakes', icon: '🎂', time: `Book before ${schedules.cake.end}` }
+      ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
@@ -62,7 +75,7 @@ export const Home = () => {
                     <span className="text-xs font-mono text-blue-100">Token #{activeOrder.tokenNumber}</span>
                   </div>
                   <h3 className="text-lg font-black mt-0.5">
-                    Order Status: <span className="underline decoration-teal-300">{activeOrder.status}</span>
+                    Order Status: <span className="underline decoration-teal-300">{formatOrderStatusLabel(activeOrder.status)}</span>
                   </h3>
                   <p className="text-xs text-blue-100 mt-0.5">
                     Collect your order at the canteen anytime once marked READY FOR PICKUP.

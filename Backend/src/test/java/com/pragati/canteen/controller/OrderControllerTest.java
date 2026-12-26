@@ -9,6 +9,8 @@ import com.pragati.canteen.enums.PaymentStatus;
 import com.pragati.canteen.exception.GlobalExceptionHandler;
 import com.pragati.canteen.exception.InvalidOperationException;
 import com.pragati.canteen.service.OrderService;
+import com.pragati.canteen.service.OrderStatusHistoryService;
+import com.pragati.canteen.service.PaymentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +41,7 @@ class OrderControllerTest {
     // Stub service to avoid bytecode agent issues in sandboxed Java 21 environments
     private static class StubOrderService extends OrderService {
         public StubOrderService() {
-            super(null, null, null, null, null, null, null);
+            super(null, null, null, null, null, null, null, null, null);
         }
 
         @Override
@@ -73,15 +75,15 @@ class OrderControllerTest {
                                     .unitPrice(new BigDecimal("40.00"))
                                     .quantity(2)
                                     .itemSubtotal(new BigDecimal("80.00"))
-                                    .build()
-                    ))
+                                    .build()))
                     .build();
         }
 
         @Override
         public Page<OrderDto> getUserOrders(Pageable pageable) {
             OrderDto o = placeOrder(new OrderPlacementRequest());
-            Pageable req = (pageable != null && pageable.isPaged()) ? pageable : org.springframework.data.domain.PageRequest.of(0, 10);
+            Pageable req = (pageable != null && pageable.isPaged()) ? pageable
+                    : org.springframework.data.domain.PageRequest.of(0, 10);
             return new PageImpl<>(List.of(o), req, 1);
         }
 
@@ -121,8 +123,38 @@ class OrderControllerTest {
         @Override
         public Page<OrderDto> getAllOrdersAdmin(OrderStatus status, String search, Pageable pageable) {
             OrderDto o = placeOrder(new OrderPlacementRequest());
-            Pageable req = (pageable != null && pageable.isPaged()) ? pageable : org.springframework.data.domain.PageRequest.of(0, 10);
+            Pageable req = (pageable != null && pageable.isPaged()) ? pageable
+                    : org.springframework.data.domain.PageRequest.of(0, 10);
             return new PageImpl<>(List.of(o), req, 1);
+        }
+
+        @Override
+        public Page<OrderDto> getAllOrdersAdmin(
+                OrderStatus status,
+                PaymentStatus paymentStatus,
+                java.time.LocalDate startDate,
+                java.time.LocalDate endDate,
+                Long userId,
+                String registrationId,
+                String search,
+                Pageable pageable) {
+            if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+                throw new InvalidOperationException("Invalid date range: startDate cannot be after endDate.");
+            }
+            return getAllOrdersAdmin(status, search, pageable);
+        }
+
+        @Override
+        public OrderDto getOrderDetailsAdmin(Long orderId) {
+            OrderDto o = placeOrder(new OrderPlacementRequest());
+            o.setPayments(List.of(PaymentDto.builder()
+                    .id(1L)
+                    .orderId(orderId)
+                    .razorpayOrderId("order_TEST")
+                    .paymentStatus(PaymentStatus.PENDING)
+                    .amount(new BigDecimal("94.50"))
+                    .build()));
+            return o;
         }
 
         @Override
@@ -139,10 +171,79 @@ class OrderControllerTest {
         }
     }
 
+    private static class StubPaymentService extends PaymentService {
+        public StubPaymentService() {
+            super(null, null, null, null, null, null, null, null);
+        }
+
+        @Override
+        public OrderPaymentStatusDto getOrderPaymentStatus(Long orderId) {
+            return OrderPaymentStatusDto.builder()
+                    .orderId(orderId)
+                    .orderNumber("PU-2026-001042")
+                    .orderStatus(OrderStatus.PENDING_PAYMENT)
+                    .paymentStatus(PaymentStatus.PENDING)
+                    .totalAmount(new BigDecimal("94.50"))
+                    .razorpayOrderId("order_TEST12345")
+                    .paymentExpiresAt(LocalDateTime.now().plusMinutes(15))
+                    .isExpired(false)
+                    .build();
+        }
+    }
+
+    private static class StubOrderStatusHistoryService extends OrderStatusHistoryService {
+        public StubOrderStatusHistoryService() {
+            super(null, null, null);
+        }
+
+        @Override
+        public List<OrderStatusHistoryDto> getOrderTimeline(Long orderId) {
+            return List.of(
+                    OrderStatusHistoryDto.builder()
+                            .id(1L)
+                            .orderId(orderId)
+                            .orderNumber("PU-2026-001042")
+                            .previousStatus(null)
+                            .newStatus(OrderStatus.PENDING_PAYMENT)
+                            .changedBy("23A91A0501")
+                            .changedByRole("STUDENT")
+                            .changedAt(LocalDateTime.now().minusMinutes(5))
+                            .remarks("Order placed")
+                            .build(),
+                    OrderStatusHistoryDto.builder()
+                            .id(2L)
+                            .orderId(orderId)
+                            .orderNumber("PU-2026-001042")
+                            .previousStatus(OrderStatus.PENDING_PAYMENT)
+                            .newStatus(OrderStatus.CONFIRMED)
+                            .changedBy("23A91A0501")
+                            .changedByRole("STUDENT")
+                            .changedAt(LocalDateTime.now())
+                            .remarks("Payment verified")
+                            .build());
+        }
+
+        @Override
+        public OrderTrackingDto getOrderTracking(Long orderId) {
+            return OrderTrackingDto.builder()
+                    .orderId(orderId)
+                    .orderNumber("PU-2026-001042")
+                    .tokenNumber("TKT-42")
+                    .orderStatus(OrderStatus.CONFIRMED)
+                    .paymentStatus(PaymentStatus.SUCCESS)
+                    .totalAmount(new BigDecimal("94.50"))
+                    .recommendedPollingIntervalSeconds(5)
+                    .timeline(getOrderTimeline(orderId))
+                    .build();
+        }
+    }
+
     @BeforeEach
     void setUp() {
         StubOrderService stubService = new StubOrderService();
-        OrderController customerController = new OrderController(stubService);
+        StubPaymentService stubPaymentService = new StubPaymentService();
+        StubOrderStatusHistoryService stubHistoryService = new StubOrderStatusHistoryService();
+        OrderController customerController = new OrderController(stubService, stubPaymentService, stubHistoryService);
         AdminOrderController adminController = new AdminOrderController(stubService);
 
         ObjectMapper mapper = new ObjectMapper();
@@ -174,9 +275,9 @@ class OrderControllerTest {
                 .build();
 
         customerMockMvc.perform(post("/api/orders")
-                        .header("X-Idempotency-Key", "token-9988")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
+                .header("X-Idempotency-Key", "token-9988")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.orderNumber").value("PU-2026-001042"))
@@ -217,11 +318,44 @@ class OrderControllerTest {
     @DisplayName("POST /api/orders/{id}/cancel cancels order successfully")
     void testCancelOrder_Endpoint() throws Exception {
         customerMockMvc.perform(post("/api/orders/1/cancel")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("reason", "Changed item"))))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("reason", "Changed item"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.orderStatus").value("CANCELLED"));
+    }
+
+    @Test
+    @DisplayName("GET /api/orders/{id}/payment-status returns order payment status")
+    void testGetOrderPaymentStatus_Endpoint() throws Exception {
+        customerMockMvc.perform(get("/api/orders/1/payment-status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.orderNumber").value("PU-2026-001042"))
+                .andExpect(jsonPath("$.data.razorpayOrderId").value("order_TEST12345"))
+                .andExpect(jsonPath("$.data.paymentStatus").value("PENDING"));
+    }
+
+    @Test
+    @DisplayName("GET /api/orders/{id}/timeline returns chronological order status history")
+    void testGetOrderTimeline_Endpoint() throws Exception {
+        customerMockMvc.perform(get("/api/orders/1/timeline"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data[0].newStatus").value("PENDING_PAYMENT"))
+                .andExpect(jsonPath("$.data[1].newStatus").value("CONFIRMED"));
+    }
+
+    @Test
+    @DisplayName("GET /api/orders/{id}/tracking returns full order tracking view")
+    void testGetOrderTracking_Endpoint() throws Exception {
+        customerMockMvc.perform(get("/api/orders/1/tracking"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.orderNumber").value("PU-2026-001042"))
+                .andExpect(jsonPath("$.data.tokenNumber").value("TKT-42"))
+                .andExpect(jsonPath("$.data.recommendedPollingIntervalSeconds").value(5))
+                .andExpect(jsonPath("$.data.timeline.length()").value(2));
     }
 
     // =========================================================================
@@ -231,10 +365,30 @@ class OrderControllerTest {
     @Test
     @DisplayName("GET /api/admin/orders returns campus orders page")
     void testAdminGetAllOrders_Endpoint() throws Exception {
-        adminMockMvc.perform(get("/api/admin/orders?page=0&size=15"))
+        adminMockMvc.perform(
+                get("/api/admin/orders?page=0&size=15&paymentStatus=PENDING&startDate=2026-12-01&endDate=2026-12-09"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.content[0].orderNumber").value("PU-2026-001042"));
+    }
+
+    @Test
+    @DisplayName("GET /api/admin/orders rejects invalid date range and invalid sort field with 400")
+    void testAdminGetAllOrders_InvalidParams_Returns400() throws Exception {
+        adminMockMvc.perform(get("/api/admin/orders?startDate=2026-12-10&endDate=2026-12-01"))
+                .andExpect(status().isBadRequest());
+
+        adminMockMvc.perform(get("/api/admin/orders?sortBy=nonExistentField"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("GET /api/admin/orders/{id} returns full order details with payment attempts")
+    void testAdminGetOrderDetails_Endpoint() throws Exception {
+        adminMockMvc.perform(get("/api/admin/orders/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.payments[0].razorpayOrderId").value("order_TEST"));
     }
 
     @Test
@@ -246,8 +400,8 @@ class OrderControllerTest {
                 .build();
 
         adminMockMvc.perform(patch("/api/admin/orders/1/status")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(req)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.orderStatus").value("PREPARING"));
@@ -262,4 +416,3 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.data.expiredCount").value(3));
     }
 }
-

@@ -18,5 +18,6 @@ public class StockUpdateRequest {
     private Integer stock;
 
     private Integer delta;
-}
 
+    private String reason;
+}

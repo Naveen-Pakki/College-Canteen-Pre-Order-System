@@ -6,7 +6,6 @@ import { MenuCard } from '../components/menu/MenuCard';
 import { useOrders } from '../context/OrderContext';
 import { useCart } from '../context/CartContext';
 import { useTime } from '../context/TimeContext';
-import { FOOD_CATEGORIES } from '../data/mockData';
 import {
   Search,
   Filter,
@@ -26,15 +25,20 @@ import {
 } from 'lucide-react';
 
 export const Menu = () => {
-  const { menuItems } = useOrders();
+  const { menuItems, categories, isMenuLoading, menuError } = useOrders();
   const { itemCount, subtotal } = useCart();
-  const { currentMealPhase, getItemStatus, schedules, formattedTime } = useTime();
+  const { currentMealPhase, getItemStatus, schedules, formattedTime, isSimulated } = useTime();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeCategory = searchParams.get('category') || 'All';
   const [searchQuery, setSearchQuery] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
   const [availableOnly, setAvailableOnly] = useState(false);
+
+  const categoryTabs = useMemo(() => {
+    const names = categories.map((c) => c.categoryName).filter(Boolean);
+    return ['All', ...names];
+  }, [categories]);
 
   const handleCategorySelect = (category) => {
     if (category === 'All') {
@@ -51,7 +55,8 @@ export const Menu = () => {
       if (vegOnly && !item.isVeg) return false;
       if (availableOnly) {
         const st = getItemStatus(item);
-        if (!st.isOpen) return false;
+        const backendOpen = isSimulated ? st.isOpen : (st.isOpen && item.orderingWindowOpen !== false);
+        if (!backendOpen || !item.isAvailable) return false;
       }
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -64,18 +69,18 @@ export const Menu = () => {
     });
   };
 
-  // Groupings by category
-  const breakfastItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'BREAKFAST' || i.category === 'Morning Tiffins')), [menuItems, vegOnly, availableOnly, searchQuery]);
-  const lunchItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'LUNCH' || i.category === 'Lunch Pre-Orders')), [menuItems, vegOnly, availableOnly, searchQuery]);
-  const snackItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'SNACKS' || i.category === 'Evening Snacks')), [menuItems, vegOnly, availableOnly, searchQuery]);
-  const allDayItems = useMemo(() => filterList(menuItems.filter(i => i.isAllDay || i.mealType === 'ALL_DAY' || i.category === 'All-Day Items')), [menuItems, vegOnly, availableOnly, searchQuery]);
-  const cakeItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'CAKE' || i.category === 'Cakes / Special Orders')), [menuItems, vegOnly, availableOnly, searchQuery]);
+  // Groupings by mealType / category
+  const breakfastItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'BREAKFAST' || i.category === 'Breakfast')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const lunchItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'LUNCH' || i.category === 'Lunch')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const snackItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'SNACKS' || i.category === 'Evening Snacks')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const allDayItems = useMemo(() => filterList(menuItems.filter(i => i.isAllDay || i.mealType === 'ALL_DAY')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const cakeItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'CAKE' || i.category === 'Cakes')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
 
   // Filtered list when a specific category tab is clicked
   const specificCategoryItems = useMemo(() => {
     if (activeCategory === 'All') return [];
-    return filterList(menuItems.filter(i => i.category === activeCategory));
-  }, [menuItems, activeCategory, vegOnly, availableOnly, searchQuery]);
+    return filterList(menuItems.filter(i => i.category?.toLowerCase() === activeCategory.toLowerCase()));
+  }, [menuItems, activeCategory, vegOnly, availableOnly, searchQuery, isSimulated]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
@@ -184,7 +189,7 @@ export const Menu = () => {
 
           {/* Categories Tab Bar */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
-            {FOOD_CATEGORIES.map((category) => {
+            {categoryTabs.map((category) => {
               const active = activeCategory === category;
               return (
                 <button
@@ -216,7 +221,20 @@ export const Menu = () => {
         {/* VIEW 1: DYNAMIC TIME-ORGANIZED MENU (When 'All' is selected)     */}
         {/* Automatically organizes based on current time (Prompt Section 7) */}
         {/* ============================================================== */}
-        {activeCategory === 'All' ? (
+        {menuError && (
+          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{menuError}</span>
+          </div>
+        )}
+
+        {isMenuLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4].map((skeleton) => (
+              <div key={skeleton} className="h-72 rounded-3xl bg-white dark:bg-[#172033] border border-slate-200 dark:border-[#334155] animate-pulse" />
+            ))}
+          </div>
+        ) : activeCategory === 'All' ? (
           <div className="space-y-10">
 
             {/* Phase 1: BREAKFAST ACTIVE */}

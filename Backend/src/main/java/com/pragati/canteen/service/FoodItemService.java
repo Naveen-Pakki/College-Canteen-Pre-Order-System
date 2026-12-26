@@ -6,6 +6,7 @@ import com.pragati.canteen.dto.StatusUpdateRequest;
 import com.pragati.canteen.dto.StockUpdateRequest;
 import com.pragati.canteen.entity.FoodCategory;
 import com.pragati.canteen.entity.FoodItem;
+import com.pragati.canteen.entity.StockAuditLog;
 import com.pragati.canteen.enums.MealType;
 import com.pragati.canteen.exception.DuplicateResourceException;
 import com.pragati.canteen.exception.InvalidOperationException;
@@ -13,10 +14,13 @@ import com.pragati.canteen.exception.ResourceNotFoundException;
 import com.pragati.canteen.repository.DailyMenuItemRepository;
 import com.pragati.canteen.repository.FoodCategoryRepository;
 import com.pragati.canteen.repository.FoodItemRepository;
-import lombok.RequiredArgsConstructor;
+import com.pragati.canteen.repository.StockAuditLogRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,13 +29,37 @@ import java.util.List;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class FoodItemService {
 
     private final FoodItemRepository foodItemRepository;
     private final FoodCategoryRepository categoryRepository;
     private final DailyMenuItemRepository dailyMenuItemRepository;
     private final CanteenBusinessRuleService businessRuleService;
+    private final StockAuditLogRepository stockAuditLogRepository;
+
+    public FoodItemService(
+            FoodItemRepository foodItemRepository,
+            FoodCategoryRepository categoryRepository,
+            DailyMenuItemRepository dailyMenuItemRepository,
+            CanteenBusinessRuleService businessRuleService
+    ) {
+        this(foodItemRepository, categoryRepository, dailyMenuItemRepository, businessRuleService, null);
+    }
+
+    @Autowired
+    public FoodItemService(
+            FoodItemRepository foodItemRepository,
+            FoodCategoryRepository categoryRepository,
+            DailyMenuItemRepository dailyMenuItemRepository,
+            CanteenBusinessRuleService businessRuleService,
+            StockAuditLogRepository stockAuditLogRepository
+    ) {
+        this.foodItemRepository = foodItemRepository;
+        this.categoryRepository = categoryRepository;
+        this.dailyMenuItemRepository = dailyMenuItemRepository;
+        this.businessRuleService = businessRuleService;
+        this.stockAuditLogRepository = stockAuditLogRepository;
+    }
 
     @Transactional
     public FoodItemDto addFoodItem(FoodItemRequest request) {
@@ -123,22 +151,44 @@ public class FoodItemService {
         FoodItem item = foodItemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Food item not found with ID: " + id));
 
+        int previousStock = item.getAvailableStock() != null ? item.getAvailableStock() : 0;
         int newStock;
         if (request.getStock() != null) {
             newStock = request.getStock();
         } else if (request.getDelta() != null) {
-            newStock = item.getAvailableStock() + request.getDelta();
+            newStock = previousStock + request.getDelta();
         } else {
             throw new InvalidOperationException("Either 'stock' or 'delta' must be provided.");
         }
 
         if (newStock < 0) {
-            throw new InvalidOperationException("Stock cannot be negative. Current stock is " + item.getAvailableStock() + ".");
+            throw new InvalidOperationException("Stock cannot be negative. Current stock is " + previousStock + ".");
         }
 
         item.setAvailableStock(newStock);
         FoodItem saved = foodItemRepository.save(item);
-        log.info("Updated stock for item id={}: newStock={}", saved.getId(), saved.getAvailableStock());
+
+        if (stockAuditLogRepository != null) {
+            String actor = "ADMIN";
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+                actor = auth.getName();
+            }
+            String reason = (request.getReason() != null && !request.getReason().trim().isEmpty())
+                    ? request.getReason().trim()
+                    : "Admin manual stock update";
+            stockAuditLogRepository.save(StockAuditLog.builder()
+                    .foodItem(saved)
+                    .foodNameSnapshot(saved.getFoodName())
+                    .previousStock(previousStock)
+                    .newStock(newStock)
+                    .delta(newStock - previousStock)
+                    .adjustedBy(actor)
+                    .reason(reason)
+                    .build());
+        }
+
+        log.info("Updated stock for item id={}: {} -> newStock={}", saved.getId(), previousStock, saved.getAvailableStock());
         return mapToDto(saved);
     }
 

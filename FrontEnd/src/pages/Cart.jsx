@@ -24,36 +24,49 @@ export const Cart = () => {
     subtotal,
     tax,
     grandTotal,
+    isCartLoading,
+    cartError,
     removeFromCart,
     updateQuantity,
     clearCart
   } = useCart();
 
-  const { getItemStatus } = useTime();
+  const { getItemStatus, isSimulated } = useTime();
   const navigate = useNavigate();
 
-  // Evaluate validity of every item in cart against current time & stock (Prompt Rule 17)
+  // Evaluate validity of every item in cart against backend & time rules
   const validationResults = useMemo(() => {
     const expiredItems = [];
-    cartItems.forEach(item => {
+    cartItems.forEach((item) => {
       const st = getItemStatus(item);
-      if (!st.isOpen) {
-        expiredItems.push({
-          ...item,
-          reason: st.message || 'Ordering is closed.'
-        });
+      const backendInvalid =
+        !isSimulated &&
+        (!item.active || !item.availableToday || !item.stockSufficient || !item.orderingWindowOpen);
+      if (backendInvalid || !st.isOpen) {
+        const reason = !item.stockSufficient
+          ? `Only ${item.availableStock} left in stock.`
+          : item.orderingWindowMessage && !item.orderingWindowOpen
+          ? item.orderingWindowMessage
+          : st.message || 'Ordering is closed.';
+        expiredItems.push({ ...item, reason });
       }
     });
     return {
       hasInvalidItems: expiredItems.length > 0,
       invalidItems: expiredItems
     };
-  }, [cartItems, getItemStatus]);
+  }, [cartItems, getItemStatus, isSimulated]);
 
-  const handleRemoveAllInvalid = () => {
-    validationResults.invalidItems.forEach(it => {
-      removeFromCart(it.id);
-    });
+  const handleRemoveAllInvalid = async () => {
+    for (const it of validationResults.invalidItems) {
+      await removeFromCart(it.id);
+    }
+  };
+
+  const handleClearCart = async () => {
+    if (window.confirm('Clear all food items from your tray?')) {
+      await clearCart();
+    }
   };
 
   return (
@@ -83,14 +96,21 @@ export const Cart = () => {
           {cartItems.length > 0 && (
             <button
               type="button"
-              onClick={clearCart}
-              className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1.5 py-1.5 px-3 hover:bg-rose-50 rounded-xl transition self-start sm:self-auto"
+              disabled={isCartLoading}
+              onClick={handleClearCart}
+              className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1.5 py-1.5 px-3 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition self-start sm:self-auto disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear Cart</span>
             </button>
           )}
         </div>
+
+        {cartError && (
+          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs font-bold">
+            {cartError}
+          </div>
+        )}
 
         {/* Validation Warning Alert (Prompt Rule 17: "Do not allow checkout with expired items") */}
         {validationResults.hasInvalidItems && (

@@ -2,9 +2,14 @@ package com.pragati.canteen.controller;
 
 import com.pragati.canteen.dto.ApiResponse;
 import com.pragati.canteen.dto.OrderDto;
+import com.pragati.canteen.dto.OrderPaymentStatusDto;
 import com.pragati.canteen.dto.OrderPlacementRequest;
+import com.pragati.canteen.dto.OrderStatusHistoryDto;
 import com.pragati.canteen.dto.OrderTicketDto;
+import com.pragati.canteen.dto.OrderTrackingDto;
 import com.pragati.canteen.service.OrderService;
+import com.pragati.canteen.service.OrderStatusHistoryService;
+import com.pragati.canteen.service.PaymentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +36,8 @@ import java.util.Map;
 public class OrderController {
 
     private final OrderService orderService;
+    private final PaymentService paymentService;
+    private final OrderStatusHistoryService orderStatusHistoryService;
 
     /**
      * Converts the authenticated user's cart into an active order with inventory reservation.
@@ -54,15 +61,18 @@ public class OrderController {
     }
 
     /**
-     * Retrieves paginated order history for the authenticated user, sorted newest first.
+     * Retrieves paginated order history for the authenticated user with configurable sorting.
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('STUDENT', 'FACULTY', 'ADMIN')")
     public ResponseEntity<ApiResponse<Page<OrderDto>>> getMyOrders(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "orderDate") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction
     ) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("orderDate").descending());
+        Sort sort = "asc".equalsIgnoreCase(direction) ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
+        Pageable pageable = PageRequest.of(page, size, sort);
         Page<OrderDto> orders = orderService.getUserOrders(pageable);
         return ResponseEntity.ok(ApiResponse.success("Fetched user orders successfully.", orders));
     }
@@ -85,6 +95,36 @@ public class OrderController {
     public ResponseEntity<ApiResponse<OrderTicketDto>> getOrderTicket(@PathVariable Long orderId) {
         OrderTicketDto ticket = orderService.getOrderTicket(orderId);
         return ResponseEntity.ok(ApiResponse.success("Digital ticket retrieved successfully.", ticket));
+    }
+
+    /**
+     * Retrieves the real-time payment status and checkout expiry for an order.
+     */
+    @GetMapping("/{orderId}/payment-status")
+    @PreAuthorize("hasAnyRole('STUDENT', 'FACULTY', 'ADMIN')")
+    public ResponseEntity<ApiResponse<OrderPaymentStatusDto>> getOrderPaymentStatus(@PathVariable Long orderId) {
+        OrderPaymentStatusDto status = paymentService.getOrderPaymentStatus(orderId);
+        return ResponseEntity.ok(ApiResponse.success("Payment status retrieved successfully.", status));
+    }
+
+    /**
+     * Retrieves the immutable chronological status transition timeline for an order.
+     */
+    @GetMapping("/{orderId}/timeline")
+    @PreAuthorize("hasAnyRole('STUDENT', 'FACULTY', 'ADMIN')")
+    public ResponseEntity<ApiResponse<java.util.List<OrderStatusHistoryDto>>> getOrderTimeline(@PathVariable Long orderId) {
+        java.util.List<OrderStatusHistoryDto> timeline = orderStatusHistoryService.getOrderTimeline(orderId);
+        return ResponseEntity.ok(ApiResponse.success("Order status timeline retrieved successfully.", timeline));
+    }
+
+    /**
+     * Retrieves the complete order tracking view (details, items, ticket, stage progression, timeline).
+     */
+    @GetMapping("/{orderId}/tracking")
+    @PreAuthorize("hasAnyRole('STUDENT', 'FACULTY', 'ADMIN')")
+    public ResponseEntity<ApiResponse<OrderTrackingDto>> getOrderTracking(@PathVariable Long orderId) {
+        OrderTrackingDto tracking = orderStatusHistoryService.getOrderTracking(orderId);
+        return ResponseEntity.ok(ApiResponse.success("Order tracking details retrieved successfully.", tracking));
     }
 
     /**

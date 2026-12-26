@@ -17,29 +17,59 @@ import {
 
 export const MenuCard = ({ item }) => {
   const { addToCart, getItemCartQuantity } = useCart();
-  const { getItemStatus } = useTime();
+  const { getItemStatus, isSimulated } = useTime();
 
   const [quantity, setQuantity] = useState(1);
   const [addedAnimation, setAddedAnimation] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [actionError, setActionError] = useState('');
 
-  // Time & availability status
-  const statusInfo = getItemStatus(item);
+  // Time & availability status (backend orderingWindowOpen is authoritative in LIVE mode)
+  const localStatus = getItemStatus(item);
+  const backendClosed = !isSimulated && item.orderingWindowOpen === false;
+  const statusInfo = backendClosed
+    ? {
+        ...localStatus,
+        isOpen: false,
+        isClosed: true,
+        status: 'CLOSED',
+        badge: item.stockQuantity <= 0 ? 'SOLD OUT' : 'PRE-ORDER CLOSED',
+        badgeClass: 'bg-slate-700 text-white',
+        message: item.orderingWindowMessage || localStatus.message
+      }
+    : localStatus;
 
-  // Dynamic available stock accounting for user's active cart selection (Prompt Rule 10)
+  // Dynamic available stock accounting for user's active cart selection
   const inCartQty = getItemCartQuantity(item.id);
-  const effectiveAvailableStock = Math.max(0, (item.stockQuantity ?? 50) - inCartQty);
-  const isCurrentlySoldOut = statusInfo.isSoldOut || effectiveAvailableStock <= 0;
+  const effectiveAvailableStock = Math.max(0, (item.stockQuantity ?? 0) - inCartQty);
+  const isCurrentlySoldOut =
+    !item.active ||
+    !item.availableToday ||
+    statusInfo.isSoldOut ||
+    (item.stockQuantity ?? 0) <= 0 ||
+    effectiveAvailableStock <= 0;
 
   // Can the user order this item right now?
   const isOrderable = statusInfo.isOpen && !isCurrentlySoldOut;
 
-  const handleAdd = () => {
-    if (!isOrderable || effectiveAvailableStock <= 0) return;
-    const addCount = Math.min(quantity, effectiveAvailableStock);
-    addToCart(item, addCount, item.stockQuantity ?? 50);
-    setAddedAnimation(true);
-    setQuantity(1);
-    setTimeout(() => setAddedAnimation(false), 1200);
+  const handleAdd = async () => {
+    if (!isOrderable || effectiveAvailableStock <= 0 || isAdding) return;
+    setActionError('');
+    setIsAdding(true);
+    try {
+      const addCount = Math.min(quantity, effectiveAvailableStock);
+      const res = await addToCart(item, addCount);
+      if (res?.success) {
+        setAddedAnimation(true);
+        setQuantity(1);
+        setTimeout(() => setAddedAnimation(false), 1200);
+      } else if (res?.message) {
+        setActionError(res.message);
+        setTimeout(() => setActionError(''), 4000);
+      }
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   return (
@@ -178,14 +208,17 @@ export const MenuCard = ({ item }) => {
               {/* Add to Cart CTA */}
               <button
                 type="button"
+                disabled={isAdding}
                 onClick={handleAdd}
-                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition active:scale-95 shadow-sm text-white ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition active:scale-95 shadow-sm text-white disabled:opacity-60 ${
                   addedAnimation
                     ? 'bg-emerald-600 dark:bg-[#10B981]'
                     : 'bg-blue-600 hover:bg-blue-700 dark:bg-[#3B82F6] dark:hover:bg-blue-600'
                 }`}
               >
-                {addedAnimation ? (
+                {isAdding ? (
+                  <span>Adding...</span>
+                ) : addedAnimation ? (
                   <>
                     <Check className="w-3.5 h-3.5" />
                     <span>Added</span>
@@ -217,6 +250,12 @@ export const MenuCard = ({ item }) => {
           )}
 
         </div>
+
+        {actionError && (
+          <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800">
+            {actionError}
+          </p>
+        )}
 
       </div>
 

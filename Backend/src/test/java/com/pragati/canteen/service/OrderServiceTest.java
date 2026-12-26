@@ -145,7 +145,9 @@ class OrderServiceTest {
                 foodItemRepository,
                 userRepository,
                 businessRuleService,
-                lifecycleValidator
+                lifecycleValidator,
+                null,
+                null
         );
 
         setAuthenticatedUser("23A91A0501");
@@ -496,6 +498,37 @@ class OrderServiceTest {
                 .isInstanceOf(InvalidOperationException.class);
     }
 
+    @Test
+    @DisplayName("Admin extended order filter rejects startDate after endDate and filters cleanly")
+    void testAdminExtendedOrderFiltering_AndDateValidation() {
+        Cart cart = Cart.builder().id(1L).user(studentUser).items(new ArrayList<>()).build();
+        cart.addItem(CartItem.builder().id(10L).foodItem(idliFood).quantity(1).build());
+        cartDb.put(1L, cart);
+        OrderDto placed = orderService.placeOrder(new OrderPlacementRequest());
+
+        setAuthenticatedUser("ADMIN001");
+        Page<OrderDto> filtered = orderService.getAllOrdersAdmin(
+                OrderStatus.PENDING_PAYMENT,
+                PaymentStatus.PENDING,
+                java.time.LocalDate.now().minusDays(1),
+                java.time.LocalDate.now().plusDays(1),
+                studentUser.getId(),
+                "23A91A0501",
+                placed.getOrderNumber(),
+                org.springframework.data.domain.PageRequest.of(0, 10)
+        );
+        assertThat(filtered.getTotalElements()).isEqualTo(1L);
+
+        assertThatThrownBy(() -> orderService.getAllOrdersAdmin(
+                null, null,
+                java.time.LocalDate.of(2026, 12, 10),
+                java.time.LocalDate.of(2026, 12, 1),
+                null, null, null,
+                org.springframework.data.domain.PageRequest.of(0, 10)
+        )).isInstanceOf(InvalidOperationException.class)
+          .hasMessageContaining("startDate cannot be after endDate");
+    }
+
     // =========================================================================
     // Proxy Repository Implementations (Fast, deterministic, 0 bytecode overhead)
     // =========================================================================
@@ -551,6 +584,27 @@ class OrderServiceTest {
                     }
                     if ("searchOrdersAdmin".equals(name)) {
                         return new PageImpl<>(new ArrayList<>(orderDb.values()));
+                    }
+                    if ("filterOrdersAdmin".equals(name)) {
+                        OrderStatus st = (OrderStatus) args[0];
+                        PaymentStatus ps = (PaymentStatus) args[1];
+                        LocalDateTime start = (LocalDateTime) args[2];
+                        LocalDateTime end = (LocalDateTime) args[3];
+                        Long uid = (Long) args[4];
+                        String regId = (String) args[5];
+                        String search = (String) args[6];
+                        Pageable pageable = (Pageable) args[7];
+
+                        List<Order> filtered = orderDb.values().stream()
+                                .filter(o -> st == null || o.getOrderStatus() == st)
+                                .filter(o -> ps == null || o.getPaymentStatus() == ps)
+                                .filter(o -> start == null || !o.getOrderDate().isBefore(start))
+                                .filter(o -> end == null || o.getOrderDate().isBefore(end))
+                                .filter(o -> uid == null || (o.getUser() != null && uid.equals(o.getUser().getId())))
+                                .filter(o -> regId == null || (o.getUser() != null && regId.equalsIgnoreCase(o.getUser().getRegistrationId())))
+                                .filter(o -> search == null || o.getOrderNumber().toLowerCase().contains(search.toLowerCase()))
+                                .toList();
+                        return new PageImpl<>(filtered, pageable, filtered.size());
                     }
                     if ("findByUserIdOrderByOrderDateDesc".equals(name)) {
                         Long userId = (Long) args[0];

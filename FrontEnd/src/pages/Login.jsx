@@ -29,6 +29,7 @@ export const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
 
   const { loginStudentOrFaculty, loginAdmin, demoLogin } = useAuth();
@@ -40,60 +41,73 @@ export const Login = () => {
     setPassword('');
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg('');
+    setIsSubmitting(true);
 
-    if (selectedPortal === 'user') {
-      const result = loginStudentOrFaculty(registrationId, password);
-      if (result.success) {
-        navigate('/home');
+    try {
+      if (selectedPortal === 'user') {
+        const result = await loginStudentOrFaculty(registrationId, password, rememberMe);
+        if (result.success) {
+          navigate('/home');
+        } else {
+          setErrorMsg(result.message);
+        }
       } else {
-        setErrorMsg(result.message);
+        const result = await loginAdmin(adminId, password, rememberMe);
+        if (result.success) {
+          navigate('/admin/dashboard');
+        } else {
+          setErrorMsg(result.message);
+        }
       }
-    } else {
-      const result = loginAdmin(adminId, password);
-      if (result.success) {
-        navigate('/admin/dashboard');
-      } else {
-        setErrorMsg(result.message);
-      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  // Instant 1-Click Evaluation Handler
-  const handleQuickEvaluation = (roleType) => {
-    if (roleType === 'student') {
-      setRegistrationId('23A91A0501');
-      setPassword('student123');
-      demoLogin('student');
-      navigate('/home');
-    } else if (roleType === 'faculty') {
-      setRegistrationId('FAC1024');
-      setPassword('faculty123');
-      demoLogin('faculty');
-      navigate('/home');
-    } else if (roleType === 'admin') {
-      setAdminId('ADMIN001');
-      setPassword('admin123');
-      demoLogin('admin');
-      navigate('/admin/dashboard');
+  // Instant 1-Click Evaluation Handler (authenticates against real backend seeded test accounts)
+  const handleQuickEvaluation = async (roleType) => {
+    if (isSubmitting) return;
+    setErrorMsg('');
+    setIsSubmitting(true);
+
+    try {
+      if (roleType === 'student') {
+        setRegistrationId('23A91A0501');
+        setPassword('student123');
+      } else if (roleType === 'faculty') {
+        setRegistrationId('FAC1024');
+        setPassword('faculty123');
+      } else if (roleType === 'admin') {
+        setAdminId('ADMIN001');
+        setPassword('admin123');
+      }
+
+      const result = await demoLogin(roleType, rememberMe);
+      if (result.success) {
+        navigate(roleType === 'admin' ? '/admin/dashboard' : '/home');
+      } else {
+        setErrorMsg(result.message || 'Evaluation sign-in failed.');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div 
-      className="min-h-screen flex flex-col justify-between selection:bg-blue-600 selection:text-white transition-colors duration-200"
-      style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-primary)' }}
+      className="login-campus-shell min-h-screen flex flex-col justify-between selection:bg-emerald-600 selection:text-white transition-colors duration-200"
+      style={{ color: 'var(--text-primary)' }}
     >
+      {/* Subtle dark emerald-green transparent overlay for campus photo contrast */}
+      <div className="login-campus-overlay" aria-hidden="true" />
       
-      {/* 5. Restored Original Institutional Top Navbar Branding */}
+      {/* 5. Institutional Top Navbar Branding */}
       <header 
-        className="w-full border-b transition-colors duration-200 shadow-xs"
-        style={{ 
-          backgroundColor: 'var(--bg-header)', 
-          borderColor: 'var(--border-color)' 
-        }}
+        className="login-glass-header relative z-10 w-full border-b transition-colors duration-200 shadow-xs"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
           
@@ -162,35 +176,32 @@ export const Login = () => {
       </header>
 
       {/* Main Single-Column Centered Layout */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex flex-col items-center justify-center">
+      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex flex-col items-center justify-center">
         
         {/* 2. Main Heading at the Top */}
         <div className="text-center w-full max-w-4xl mx-auto space-y-2.5 sm:space-y-3 mb-6 sm:mb-8">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-black tracking-tight leading-tight lg:whitespace-nowrap">
-            <span style={{ color: 'var(--text-primary)' }}>Reserve Early. </span>
-            <span style={{ color: 'var(--accent-blue)' }}>Skip the Queue.</span>
+          <h1 className="login-hero-title text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-black tracking-tight leading-tight lg:whitespace-nowrap">
+            <span>Reserve Early. </span>
+            <span className="login-hero-accent">Skip the Queue.</span>
           </h1>
 
           {/* 3. Tagline Under the Main Heading */}
           <p 
-            className="text-sm sm:text-base md:text-lg font-medium max-w-3xl mx-auto leading-relaxed px-2"
-            style={{ color: 'var(--text-secondary)' }}
+            className="login-hero-subtitle text-sm sm:text-base md:text-lg font-medium max-w-3xl mx-auto leading-relaxed px-2"
           >
             Order your food before the break and collect it from the{' '}
-            <span className="font-bold" style={{ color: 'var(--accent-blue)' }}>
+            <span className="font-bold text-emerald-300">
               Pragati University canteen
             </span>{' '}
             without waiting in long queues.
           </p>
         </div>
 
-        {/* 4. Centered Sign-In Card (approx 480–520px width) */}
+        {/* 4. Centered Glassmorphism Sign-In Card (approx 480–520px width) */}
         <div className="w-full max-w-[500px] mx-auto">
           <div 
-            className="rounded-3xl p-5 sm:p-7 border shadow-xl transition-all duration-200 space-y-4 sm:space-y-4.5"
+            className="login-glass-card rounded-3xl p-5 sm:p-7 border transition-all duration-200 space-y-4 sm:space-y-4.5"
             style={{ 
-              backgroundColor: 'var(--bg-card)', 
-              borderColor: 'var(--border-color)',
               color: 'var(--text-primary)'
             }}
           >
@@ -306,8 +317,9 @@ export const Login = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleQuickEvaluation('student')}
-                    className="w-full py-2 px-2.5 rounded-xl text-white font-bold text-[11px] transition shadow-xs flex items-center justify-center gap-1 cursor-pointer active:scale-97"
+                    className="w-full py-2 px-2.5 rounded-xl text-white font-bold text-[11px] transition shadow-xs flex items-center justify-center gap-1 cursor-pointer active:scale-97 disabled:opacity-60"
                     style={{ backgroundColor: 'var(--accent-blue)' }}
                   >
                     <span>Sign in as Student (23A91A0501)</span>
@@ -315,8 +327,9 @@ export const Login = () => {
 
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleQuickEvaluation('faculty')}
-                    className="w-full py-2 px-2.5 rounded-xl font-bold text-[11px] transition shadow-xs flex items-center justify-center gap-1 cursor-pointer active:scale-97 border"
+                    className="w-full py-2 px-2.5 rounded-xl font-bold text-[11px] transition shadow-xs flex items-center justify-center gap-1 cursor-pointer active:scale-97 border disabled:opacity-60"
                     style={{ 
                       backgroundColor: 'var(--bg-card)', 
                       borderColor: 'var(--border-color)',
@@ -329,8 +342,9 @@ export const Login = () => {
               ) : (
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={() => handleQuickEvaluation('admin')}
-                  className="w-full py-2 px-2.5 rounded-xl text-white font-bold text-[11px] transition shadow-xs flex items-center justify-center gap-1 cursor-pointer active:scale-97"
+                  className="w-full py-2 px-2.5 rounded-xl text-white font-bold text-[11px] transition shadow-xs flex items-center justify-center gap-1 cursor-pointer active:scale-97 disabled:opacity-60"
                   style={{ backgroundColor: 'var(--accent-green)' }}
                 >
                   <span>Sign in as Admin (ADMIN001)</span>
@@ -473,13 +487,18 @@ export const Login = () => {
               {/* Submit CTA */}
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-2xl text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full py-3.5 rounded-2xl text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: selectedPortal === 'admin' ? 'var(--accent-green)' : 'var(--accent-blue)'
                 }}
               >
                 <span>
-                  {selectedPortal === 'user' ? 'Sign In to University Portal' : 'Sign In to Admin Dashboard'}
+                  {isSubmitting
+                    ? 'Authenticating...'
+                    : selectedPortal === 'user'
+                    ? 'Sign In to University Portal'
+                    : 'Sign In to Admin Dashboard'}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -505,10 +524,8 @@ export const Login = () => {
 
       {/* Institutional Footer */}
       <footer 
-        className="w-full py-4 sm:py-5 border-t text-xs text-center transition-colors duration-200"
+        className="login-glass-footer relative z-10 w-full py-4 sm:py-5 border-t text-xs text-center transition-colors duration-200"
         style={{ 
-          backgroundColor: 'var(--bg-header)', 
-          borderColor: 'var(--border-color)',
           color: 'var(--text-secondary)'
         }}
       >

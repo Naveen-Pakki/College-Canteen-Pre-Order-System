@@ -1,19 +1,24 @@
 import React from 'react';
 import {
-  UtensilsCrossed,
   Download,
-  Printer,
   QrCode,
-  Clock,
   Calendar,
   CheckCircle2,
-  ShieldCheck,
-  Building2
+  AlertCircle,
+  Clock
 } from 'lucide-react';
+import { formatOrderStatusLabel, getOrderStatusBadgeClasses, normalizeOrderStatus } from '../../utils/orderHelpers';
 import pragatiLogo from '../../assets/images/pragati-university-logo.jpg';
 
 export const OrderTicket = ({ order }) => {
   if (!order) return null;
+
+  const orderStatus = normalizeOrderStatus(order.orderStatus || order.status);
+  const paymentStatus = String(order.paymentStatus || 'PENDING').toUpperCase();
+  const isPaid = paymentStatus === 'SUCCESS';
+  const subtotal = Number(order.subtotal ?? 0);
+  const tax = Number(order.tax ?? 0);
+  const totalAmount = Number(order.totalAmount ?? 0);
 
   const handlePrint = () => {
     window.print();
@@ -21,7 +26,7 @@ export const OrderTicket = ({ order }) => {
 
   return (
     <div id="printable-ticket" className="max-w-md mx-auto bg-white dark:bg-[#172033] rounded-3xl border border-slate-200/90 dark:border-[#334155] shadow-soft-xl overflow-hidden text-slate-800 dark:text-[#F8FAFC]">
-      
+
       {/* College Institutional Header */}
       <div className="bg-[#0F172A] text-white p-6 text-center relative border-b border-slate-800">
         <div className="w-14 h-14 rounded-full bg-white p-1 flex items-center justify-center mx-auto mb-2.5 shadow-md overflow-hidden">
@@ -41,30 +46,34 @@ export const OrderTicket = ({ order }) => {
       </div>
 
       <div className="p-6 space-y-5">
-        
+
         {/* Token Number Card */}
         <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 to-teal-50 dark:from-[#1E293B] dark:to-[#172033] border border-blue-200 dark:border-blue-900/60 text-center">
-          <span className="text-[10px] font-bold text-slate-500 dark:text-[#94A3B8] uppercase tracking-wider block">Pickup Token Number</span>
+          <span className="text-[10px] font-bold text-slate-500 dark:text-[#94A3B8] uppercase tracking-wider block">
+            Pickup Token Number
+          </span>
           <div className="text-4xl font-black text-blue-900 dark:text-[#3B82F6] tracking-tight my-1">
-            {order.tokenNumber || "TKT-42"}
+            {order.tokenNumber || order.orderNumber || `#${order.orderId || order.id}`}
           </div>
           <span className="text-xs font-bold text-slate-700 dark:text-[#F8FAFC] bg-white/80 dark:bg-[#1E293B] px-3 py-1 rounded-full border border-blue-100 dark:border-[#334155] inline-block">
-            Collect anytime once Ready
+            {isPaid ? 'Collect anytime once Ready' : 'Awaiting Payment Verification'}
           </span>
         </div>
 
-        {/* Order Details: Order ID, Registration ID, Order Date, Status */}
+        {/* Order Details */}
         <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155] text-xs">
           <div>
-            <span className="text-[10px] text-slate-400 dark:text-[#94A3B8] font-bold uppercase block">Order ID</span>
-            <span className="font-mono font-bold text-slate-900 dark:text-[#F8FAFC] text-xs sm:text-sm">{order.id}</span>
+            <span className="text-[10px] text-slate-400 dark:text-[#94A3B8] font-bold uppercase block">Order Number</span>
+            <span className="font-mono font-bold text-slate-900 dark:text-[#F8FAFC] text-xs sm:text-sm">
+              {order.orderNumber || `#${order.orderId || order.id}`}
+            </span>
           </div>
 
           <div>
             <span className="text-[10px] text-slate-400 dark:text-[#94A3B8] font-bold uppercase block">Order Date</span>
             <span className="font-bold text-slate-900 dark:text-[#F8FAFC] text-xs sm:text-sm flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-[#3B82F6]" />
-              {order.date || order.pickupDate || 'Today'}
+              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-[#3B82F6] shrink-0" />
+              <span>{order.formattedOrderDate || order.date || 'Today'}</span>
             </span>
           </div>
 
@@ -78,8 +87,8 @@ export const OrderTicket = ({ order }) => {
 
           <div>
             <span className="text-[10px] text-slate-400 dark:text-[#94A3B8] font-bold uppercase block">Status</span>
-            <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {order.status}
+            <span className={`inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${getOrderStatusBadgeClasses(orderStatus)}`}>
+              {formatOrderStatusLabel(orderStatus)}
             </span>
           </div>
         </div>
@@ -90,17 +99,26 @@ export const OrderTicket = ({ order }) => {
             Reserved Food Items
           </span>
           <div className="divide-y divide-slate-100 dark:divide-[#334155] text-xs">
-            {order.items?.map((item, idx) => (
-              <div key={idx} className="py-2.5 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-slate-900 dark:text-[#F8FAFC]">{item.name}</span>
-                  <span className="text-[11px] text-slate-400 dark:text-[#94A3B8] block">{item.quantity} × ₹{item.price}</span>
+            {order.items?.map((item, idx) => {
+              const unitPrice = Number(item.unitPriceSnapshot ?? item.price ?? 0);
+              const qty = Number(item.quantity ?? 1);
+              const itemTotal = Number(item.itemSubtotal ?? unitPrice * qty);
+              return (
+                <div key={item.id || idx} className="py-2.5 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-900 dark:text-[#F8FAFC]">
+                      {item.foodNameSnapshot || item.name}
+                    </span>
+                    <span className="text-[11px] text-slate-400 dark:text-[#94A3B8] block">
+                      {qty} × ₹{unitPrice.toFixed(2)}
+                    </span>
+                  </div>
+                  <span className="font-black text-slate-900 dark:text-[#F8FAFC]">
+                    ₹{itemTotal.toFixed(2)}
+                  </span>
                 </div>
-                <span className="font-black text-slate-900 dark:text-[#F8FAFC]">
-                  ₹{(item.quantity * item.price).toFixed(2)}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -108,23 +126,43 @@ export const OrderTicket = ({ order }) => {
         <div className="pt-2 border-t border-slate-100 dark:border-[#334155] space-y-1 text-xs">
           <div className="flex justify-between text-slate-600 dark:text-[#CBD5E1]">
             <span>Subtotal</span>
-            <span>₹{(order.subtotal || order.totalAmount * 0.95).toFixed(2)}</span>
+            <span>₹{subtotal.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-slate-600 dark:text-[#CBD5E1]">
             <span>Canteen GST (5%)</span>
-            <span>₹{(order.tax || order.totalAmount * 0.05).toFixed(2)}</span>
+            <span>₹{tax.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-base font-black text-slate-900 dark:text-[#F8FAFC] pt-2 border-t border-dashed border-slate-300 dark:border-[#334155]">
-            <span>Total Paid (₹)</span>
-            <span className="text-blue-600 dark:text-[#3B82F6] text-lg font-black">₹{order.totalAmount?.toFixed(2)}</span>
+            <span>Total Amount (₹)</span>
+            <span className="text-blue-600 dark:text-[#3B82F6] text-lg font-black">
+              ₹{totalAmount.toFixed(2)}
+            </span>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 mt-2">
+          <div className={`flex items-center justify-between text-[11px] px-3 py-1.5 rounded-xl border mt-2 ${
+            isPaid
+              ? 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800'
+              : paymentStatus === 'PENDING'
+              ? 'text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+              : 'text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800'
+          }`}>
             <span className="flex items-center gap-1 font-bold">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              Paid via Razorpay
+              {isPaid ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              ) : paymentStatus === 'PENDING' ? (
+                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              ) : (
+                <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              )}
+              <span>
+                {isPaid
+                  ? (order.paymentMethod === 'DEMO_PAYMENT' ? 'Paid via Demo Payment' : 'Paid via Razorpay')
+                  : `Payment ${paymentStatus}`}
+              </span>
             </span>
-            <span className="font-mono text-[10px]">{order.razorpayPaymentId || 'pay_PU992148X'}</span>
+            <span className="font-mono text-[10px]">
+              {order.razorpayPaymentId || (isPaid ? 'Captured' : 'Unpaid')}
+            </span>
           </div>
         </div>
 
@@ -133,9 +171,14 @@ export const OrderTicket = ({ order }) => {
           <div className="inline-block p-3 bg-white rounded-2xl border border-slate-300 dark:border-[#334155] shadow-xs">
             <QrCode className="w-28 h-28 text-slate-900 mx-auto" />
           </div>
+          {order.qrPayload && (
+            <p className="text-[9px] font-mono text-slate-400 dark:text-[#64748B] truncate px-2">
+              {order.qrPayload}
+            </p>
+          )}
           <div className="space-y-1">
             <p className="text-xs font-black text-slate-900 dark:text-[#F8FAFC]">
-              Collect your order anytime after it is marked READY FOR PICKUP. Show this digital ticket or QR code at the canteen.
+              {order.collectionMessage || 'Collect your order anytime after it is marked READY FOR PICKUP. Show this digital ticket or QR code at the canteen.'}
             </p>
             <p className="text-[11px] text-slate-500 dark:text-[#94A3B8] max-w-xs mx-auto leading-relaxed">
               Canteen staff will verify your order ticket and hand over your fresh meals.

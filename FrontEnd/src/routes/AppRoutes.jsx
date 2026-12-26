@@ -2,73 +2,228 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-// Pages
-import { Login } from '../pages/Login';
-import { Home } from '../pages/Home';
-import { Menu } from '../pages/Menu';
-import { Cart } from '../pages/Cart';
-import { Checkout } from '../pages/Checkout';
-import { Orders } from '../pages/Orders';
-import { Ticket } from '../pages/Ticket';
-import { Profile } from '../pages/Profile';
+// Public Entry & Auth
+import Login from '../pages/Login';
 
-// Admin Pages
-import { AdminDashboard } from '../admin/AdminDashboard';
-import { TodaysFood } from '../admin/TodaysFood';
-import { ManageMenu } from '../admin/ManageMenu';
-import { ManageOrders } from '../admin/ManageOrders';
-import { ChefPreparation } from '../admin/ChefPreparation';
-import { AdminSettings } from '../admin/AdminSettings';
+// Student & Faculty Customer Portal Pages
+import Home from '../pages/Home';
+import Menu from '../pages/Menu';
+import Cart from '../pages/Cart';
+import Checkout from '../pages/Checkout';
+import Orders from '../pages/Orders';
+import Profile from '../pages/Profile';
+import Ticket from '../pages/Ticket';
+
+// Admin Management Portal Pages
+import AdminDashboard from '../admin/AdminDashboard';
+import TodaysFood from '../admin/TodaysFood';
+import ManageMenu from '../admin/ManageMenu';
+import ManageOrders from '../admin/ManageOrders';
+import ChefPreparation from '../admin/ChefPreparation';
+import AdminSettings from '../admin/AdminSettings';
+import AdminUsers from '../admin/AdminUsers';
+import AdminReports from '../admin/AdminReports';
+
+const FullScreenLoader = () => (
+  <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-page)] text-[var(--text-primary)] gap-3">
+    <div className="w-10 h-10 rounded-full border-4 border-blue-600/20 border-t-blue-600 animate-spin" />
+    <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+      Verifying institutional session...
+    </p>
+  </div>
+);
+
+/**
+ * Enforces authenticated role-based route protection.
+ * Redirects unauthenticated users to Login, and prevents Student/Faculty from
+ * accessing Admin routes (and vice-versa).
+ */
+const ProtectedRoute = ({ allowedRoles, children }) => {
+  const { currentUser, isAuthLoading } = useAuth();
+
+  if (isAuthLoading) {
+    return <FullScreenLoader />;
+  }
+
+  if (!currentUser) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
+    return (
+      <Navigate
+        to={currentUser.role === 'ADMIN' ? '/admin/dashboard' : '/home'}
+        replace
+      />
+    );
+  }
+
+  return children;
+};
 
 export const AppRoutes = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, isAuthLoading } = useAuth();
+
+  if (isAuthLoading) {
+    return <FullScreenLoader />;
+  }
+
+  const defaultHome = currentUser
+    ? (currentUser.role === 'ADMIN' ? '/admin/dashboard' : '/home')
+    : '/';
 
   return (
     <Routes>
-      {/* Starting Page is strictly the LOGIN PAGE when not logged in */}
+      {/* Root / Auth Entry */}
       <Route
         path="/"
         element={
-          currentUser ? (
-            currentUser.role === 'ADMIN' ? (
-              <Navigate to="/admin/dashboard" replace />
-            ) : (
-              <Navigate to="/home" replace />
-            )
-          ) : (
-            <Login />
-          )
+          currentUser ? <Navigate to={defaultHome} replace /> : <Login />
         }
       />
 
-      <Route path="/login" element={<Login />} />
+      {/* Student & Faculty Protected Routes */}
+      <Route
+        path="/home"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
+            <Home />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/menu"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
+            <Menu />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/cart"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
+            <Cart />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/checkout"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
+            <Checkout />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/orders"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
+            <Orders />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/orders/track"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
+            <Orders />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ticket"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY', 'ADMIN']}>
+            <Ticket />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY', 'ADMIN']}>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
 
-      {/* Unified User Portal: Student & Faculty have the EXACT same experience */}
-      <Route path="/home" element={<Home />} />
-      <Route path="/menu" element={<Menu />} />
-      <Route path="/cart" element={<Cart />} />
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/orders" element={<Orders />} />
-      <Route path="/orders/track" element={<Orders />} />
-      <Route path="/ticket" element={<Ticket />} />
-      <Route path="/profile" element={<Profile />} />
+      {/* Admin Protected Routes */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <Navigate to="/admin/dashboard" replace />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/todays-food"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <TodaysFood />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/menu"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ManageMenu />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/orders"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ManageOrders />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/chef-preparation"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ChefPreparation />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminUsers />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/reports"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminReports />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminSettings />
+          </ProtectedRoute>
+        }
+      />
 
-      {/* Admin Portal (One single portal for both Menu and Chef/Preparation) */}
-      <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-      <Route path="/admin/dashboard" element={<AdminDashboard />} />
-      <Route path="/admin/todays-food" element={<TodaysFood />} />
-      <Route path="/admin/menu" element={<ManageMenu />} />
-      <Route path="/admin/orders" element={<ManageOrders />} />
-      <Route path="/admin/chef-preparation" element={<ChefPreparation />} />
-      <Route path="/admin/settings" element={<AdminSettings />} />
-
-      {/* Compatibility redirects */}
-      <Route path="/student-dashboard" element={<Navigate to="/home" replace />} />
-      <Route path="/staff" element={<Navigate to="/home" replace />} />
-      <Route path="/register" element={<Navigate to="/" replace />} />
-
-      {/* Fallback to Root */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Fallback Redirect */}
+      <Route path="*" element={<Navigate to={defaultHome} replace />} />
     </Routes>
   );
 };

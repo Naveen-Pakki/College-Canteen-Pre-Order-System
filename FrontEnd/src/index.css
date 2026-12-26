@@ -803,3 +803,82 @@ html:not(.dark):not([data-theme="dark"]) textarea::placeholder {
     width: 100%;
   }
 }
+
+/* ==============================================================
+   Login Page: Full-Screen Campus Photograph + Dark Emerald Overlay + Glassmorphism
+   ============================================================== */
+.login-campus-shell {
+  position: relative;
+  background-image: url('/images/college-campus.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+@media (max-width: 767px) {
+  .login-campus-shell {
+    background-attachment: scroll;
+    /* Keep the central dome & main academic courtyard buildings visible on narrow mobile viewports */
+    background-position: 52% 42%;
+  }
+}
+
+.login-campus-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    rgba(6, 46, 33, 0.72) 0%,
+    rgba(4, 34, 24, 0.56) 45%,
+    rgba(6, 40, 29, 0.76) 100%
+  );
+}
+
+.login-glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 24px 60px -12px rgba(4, 31, 22, 0.45), 0 8px 24px -6px rgba(6, 78, 59, 0.2);
+}
+
+[data-theme="dark"] .login-glass-card,
+.dark .login-glass-card {
+  background: rgba(15, 23, 42, 0.8);
+  border-color: rgba(16, 185, 129, 0.26);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.login-glass-header,
+.login-glass-footer {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="dark"] .login-glass-header,
+.dark .login-glass-header,
+[data-theme="dark"] .login-glass-footer,
+.dark .login-glass-footer {
+  background-color: rgba(15, 23, 42, 0.8);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.login-hero-title {
+  color: #FFFFFF;
+  text-shadow: 0 2px 16px rgba(2, 24, 16, 0.65);
+}
+
+.login-hero-accent {
+  color: #34D399;
+  text-shadow: 0 2px 16px rgba(2, 24, 16, 0.65);
+}
+
+.login-hero-subtitle {
+  color: #ECFDF5;
+  text-shadow: 0 1px 12px rgba(2, 24, 16, 0.72);
+}
