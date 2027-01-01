@@ -75,7 +75,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 // Public Endpoints
-                .requestMatchers("/api/health").permitAll()
+                .requestMatchers("/api", "/api/", "/api/health").permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/admin/login").permitAll()
                 .requestMatchers("/api/payments/webhook", "/api/payment/razorpay/webhook").permitAll()
                 .requestMatchers("/uploads/**").permitAll()
