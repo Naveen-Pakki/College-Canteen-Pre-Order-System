@@ -25,7 +25,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 
-export const ManageOrders = () => {
+export const ManageOrders = ({ embedded = false }) => {
   const { updateOrderStatus, expireUnpaidOrders } = useOrders();
 
   const [orders, setOrders] = useState([]);
@@ -119,25 +119,23 @@ export const ManageOrders = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full space-y-6 pb-24">
-
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
-          <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
-          <span>/</span>
-          <span className="text-slate-800 dark:text-[#F8FAFC]">Orders Ledger</span>
-        </div>
+  const content = (
+    <div className="space-y-6">
+        {!embedded && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
+            <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
+            <span>/</span>
+            <span className="text-slate-800 dark:text-[#F8FAFC]">Orders Ledger</span>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 dark:border-[#334155] gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <Layers className="w-7 h-7 text-purple-600 dark:text-purple-400" />
-              <span>Campus Orders Management ({totalElements})</span>
-            </h1>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
+              <Layers className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <span>All Orders ({totalElements})</span>
+            </h2>
             <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
               Filter by order status, payment status, date range, or student/faculty ID and advance preparation workflows.
             </p>
@@ -153,13 +151,15 @@ export const ManageOrders = () => {
               <Clock className="w-3.5 h-3.5" />
               <span>{sweeping ? 'Sweeping...' : 'Expire Unpaid'}</span>
             </button>
-            <Link
-              to="/admin/chef-preparation"
-              className="px-4 py-2 bg-blue-50 dark:bg-[#1E293B] hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold text-xs rounded-xl border border-blue-200 dark:border-[#334155] flex items-center gap-1.5 transition"
-            >
-              <ChefHat className="w-4 h-4" />
-              <span>Chef Prep Desk →</span>
-            </Link>
+            {!embedded && (
+              <Link
+                to="/admin/orders?tab=chef"
+                className="px-4 py-2 bg-blue-50 dark:bg-[#1E293B] hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold text-xs rounded-xl border border-blue-200 dark:border-[#334155] flex items-center gap-1.5 transition"
+              >
+                <ChefHat className="w-4 h-4" />
+                <span>Chef Prep Desk →</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -380,8 +380,6 @@ export const ManageOrders = () => {
           </div>
         </div>
 
-      </main>
-
       {/* ORDER INSPECTION MODAL */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -437,7 +435,19 @@ export const ManageOrders = () => {
           </div>
         </div>
       )}
+    </div>
+  );
 
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full pb-24">
+        {content}
+      </main>
       <Footer />
     </div>
   );

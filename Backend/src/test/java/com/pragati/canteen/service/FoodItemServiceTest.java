@@ -51,6 +51,13 @@ class FoodItemServiceTest {
                 .build();
         categoryDb.put(2L, lunch);
 
+        FoodCategory packagedSnacks = FoodCategory.builder()
+                .id(7L)
+                .categoryName("Packaged Snacks")
+                .active(true)
+                .build();
+        categoryDb.put(7L, packagedSnacks);
+
         FoodCategoryRepository fakeCategoryRepo = (FoodCategoryRepository) Proxy.newProxyInstance(
                 FoodCategoryRepository.class.getClassLoader(),
                 new Class<?>[]{FoodCategoryRepository.class},
@@ -136,6 +143,24 @@ class FoodItemServiceTest {
         assertThat(dto.getPrice()).isEqualByComparingTo("50.00");
         assertThat(dto.getAvailableStock()).isEqualTo(40);
         assertThat(dto.isAvailable()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Packaged Snacks never default to LUNCH mealType even when mealType is omitted or set to LUNCH")
+    void testPackagedSnacksAlwaysResolveToAllDay() {
+        FoodItemRequest omittedMealType = FoodItemRequest.builder()
+                .foodName("Lays Classic Salted Chips")
+                .categoryId(7L)
+                .price(new BigDecimal("20.00"))
+                .availableStock(50)
+                .build();
+
+        FoodItemDto dto = foodItemService.addFoodItem(omittedMealType);
+
+        assertThat(dto.getMealType()).isEqualTo(MealType.ALL_DAY);
+        assertThat(dto.isAllDay()).isTrue();
+        assertThat(dto.isOrderingWindowOpen()).isTrue();
+        assertThat(dto.getOrderingWindowMessage()).contains("Available all day");
     }
 
     @Test

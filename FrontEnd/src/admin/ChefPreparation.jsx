@@ -17,7 +17,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 
-export const ChefPreparation = () => {
+export const ChefPreparation = ({ embedded = false }) => {
   const { orders, menuItems, updateOrderStatus, refreshOrders, isOrdersLoading } = useOrders();
   const [verifyingOrder, setVerifyingOrder] = useState(null);
   const [verificationSuccess, setVerificationSuccess] = useState(false);
@@ -87,25 +87,23 @@ export const ChefPreparation = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full space-y-6 pb-24">
-
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
-          <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
-          <span>/</span>
-          <span className="text-slate-800 dark:text-[#F8FAFC]">Chef &amp; Kitchen Preparation Desk</span>
-        </div>
+  const content = (
+    <div className="space-y-6">
+        {!embedded && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
+            <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
+            <span>/</span>
+            <span className="text-slate-800 dark:text-[#F8FAFC]">Chef &amp; Kitchen Preparation Desk</span>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 dark:border-[#334155] gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <ChefHat className="w-7 h-7 text-blue-600 dark:text-blue-400" />
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
+              <ChefHat className="w-5 h-5 text-blue-600 dark:text-blue-400" />
               <span>Chef &amp; Kitchen Preparation Board</span>
-            </h1>
+            </h2>
             <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
               Live cooking workflow: Orders to Prepare → Currently Preparing → Ready for Pickup → Completed Handover.
             </p>
@@ -305,8 +303,6 @@ export const ChefPreparation = () => {
 
         </div>
 
-      </main>
-
       {/* Ticket Verification Handover Modal */}
       {verifyingOrder && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -371,7 +367,19 @@ export const ChefPreparation = () => {
           </div>
         </div>
       )}
+    </div>
+  );
 
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full pb-24">
+        {content}
+      </main>
       <Footer />
     </div>
   );

@@ -509,6 +509,18 @@ export const adminAPI = {
   getUserById: (userId) =>
     apiRequest(`/admin/users/${userId}`),
 
+  createUser: (payload) =>
+    apiRequest('/admin/users', {
+      method: 'POST',
+      body: payload
+    }),
+
+  updateUser: (userId, payload) =>
+    apiRequest(`/admin/users/${userId}`, {
+      method: 'PUT',
+      body: payload
+    }),
+
   updateUserStatus: (userId, active) =>
     apiRequest(`/admin/users/${userId}/status`, {
       method: 'PATCH',

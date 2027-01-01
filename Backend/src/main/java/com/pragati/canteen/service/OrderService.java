@@ -145,10 +145,11 @@ public class OrderService {
                         "' is no longer active in the canteen menu.");
             }
 
-            if (!businessRuleService.isWindowOpen(food.getMealType())) {
+            var effectiveMealType = businessRuleService.resolveEffectiveMealType(food);
+            if (!businessRuleService.isWindowOpen(effectiveMealType)) {
                 throw new InvalidOperationException("Ordering window is closed for '" + food.getFoodName() +
-                        "' (" + food.getMealType().getDisplayName() + "). " +
-                        businessRuleService.getScheduleMessage(food.getMealType()));
+                        "' (" + effectiveMealType.getDisplayName() + "). " +
+                        businessRuleService.getScheduleMessage(effectiveMealType));
             }
         }
 

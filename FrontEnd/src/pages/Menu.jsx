@@ -6,6 +6,7 @@ import { MenuCard } from '../components/menu/MenuCard';
 import { useOrders } from '../context/OrderContext';
 import { useCart } from '../context/CartContext';
 import { useTime } from '../context/TimeContext';
+import { resolveItemMealType } from '../utils/orderHelpers';
 import {
   Search,
   Filter,
@@ -69,12 +70,12 @@ export const Menu = () => {
     });
   };
 
-  // Groupings by mealType / category
-  const breakfastItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'BREAKFAST' || i.category === 'Breakfast')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
-  const lunchItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'LUNCH' || i.category === 'Lunch')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
-  const snackItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'SNACKS' || i.category === 'Evening Snacks')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
-  const allDayItems = useMemo(() => filterList(menuItems.filter(i => i.isAllDay || i.mealType === 'ALL_DAY')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
-  const cakeItems = useMemo(() => filterList(menuItems.filter(i => i.mealType === 'CAKE' || i.category === 'Cakes')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  // Groupings by resolved mealType / category
+  const breakfastItems = useMemo(() => filterList(menuItems.filter(i => resolveItemMealType(i) === 'BREAKFAST')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const lunchItems = useMemo(() => filterList(menuItems.filter(i => resolveItemMealType(i) === 'LUNCH')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const snackItems = useMemo(() => filterList(menuItems.filter(i => resolveItemMealType(i) === 'SNACKS')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const allDayItems = useMemo(() => filterList(menuItems.filter(i => resolveItemMealType(i) === 'ALL_DAY')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
+  const cakeItems = useMemo(() => filterList(menuItems.filter(i => resolveItemMealType(i) === 'CAKE')), [menuItems, vegOnly, availableOnly, searchQuery, isSimulated]);
 
   // Filtered list when a specific category tab is clicked
   const specificCategoryItems = useMemo(() => {
@@ -90,7 +91,7 @@ export const Menu = () => {
         
         {/* Navigation Breadcrumb */}
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
-          <Link to="/home" className="hover:text-blue-600">Home</Link>
+          <Link to="/menu" className="hover:text-blue-600">Home</Link>
           <span>/</span>
           <span className="text-slate-800">Pragati University Canteen Menu</span>
         </div>

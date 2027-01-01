@@ -3,6 +3,7 @@ package com.pragati.canteen.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pragati.canteen.entity.CartItem;
 import com.pragati.canteen.entity.FoodItem;
+import com.pragati.canteen.enums.MealType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,7 +33,13 @@ public class CartItemDto {
     private boolean availableToday;
     private boolean orderingWindowOpen;
     private String orderingWindowMessage;
+    private MealType mealType;
     private boolean stockSufficient;
+
+    @JsonProperty("isAllDay")
+    public boolean isAllDay() {
+        return mealType == MealType.ALL_DAY;
+    }
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -63,6 +70,13 @@ public class CartItemDto {
     }
 
     public static CartItemDto fromEntity(CartItem cartItem, boolean windowOpen, String windowMessage) {
+        MealType fallbackMealType = (cartItem != null && cartItem.getFoodItem() != null && cartItem.getFoodItem().getMealType() != null)
+                ? cartItem.getFoodItem().getMealType()
+                : MealType.ALL_DAY;
+        return fromEntity(cartItem, fallbackMealType, windowOpen, windowMessage);
+    }
+
+    public static CartItemDto fromEntity(CartItem cartItem, MealType effectiveMealType, boolean windowOpen, String windowMessage) {
         if (cartItem == null) return null;
         FoodItem food = cartItem.getFoodItem();
 
@@ -88,6 +102,7 @@ public class CartItemDto {
                 .availableToday(food.isAvailableToday())
                 .orderingWindowOpen(windowOpen)
                 .orderingWindowMessage(windowMessage)
+                .mealType(effectiveMealType != null ? effectiveMealType : food.getMealType())
                 .stockSufficient(stockOk)
                 .createdAt(cartItem.getCreatedAt())
                 .updatedAt(cartItem.getUpdatedAt())

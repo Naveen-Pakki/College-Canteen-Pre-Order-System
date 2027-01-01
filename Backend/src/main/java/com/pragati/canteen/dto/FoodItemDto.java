@@ -63,11 +63,20 @@ public class FoodItemDto {
         return active && availableToday && availableStock != null && availableStock > 0;
     }
 
+    @JsonProperty("isAllDay")
+    public boolean isAllDay() {
+        return mealType == MealType.ALL_DAY;
+    }
+
     public static FoodItemDto fromEntity(FoodItem item) {
-        return fromEntity(item, true, "Available");
+        return fromEntity(item, item != null ? item.getMealType() : MealType.ALL_DAY, true, "Available");
     }
 
     public static FoodItemDto fromEntity(FoodItem item, boolean windowOpen, String windowMessage) {
+        return fromEntity(item, item != null ? item.getMealType() : MealType.ALL_DAY, windowOpen, windowMessage);
+    }
+
+    public static FoodItemDto fromEntity(FoodItem item, MealType effectiveMealType, boolean windowOpen, String windowMessage) {
         if (item == null) return null;
         return FoodItemDto.builder()
                 .id(item.getId())
@@ -80,7 +89,7 @@ public class FoodItemDto {
                 .availableStock(item.getAvailableStock())
                 .active(item.isActive())
                 .availableToday(item.isAvailableToday())
-                .mealType(item.getMealType())
+                .mealType(effectiveMealType != null ? effectiveMealType : item.getMealType())
                 .isVeg(item.isVeg())
                 .prepTime(item.getPrepTime())
                 .isPopular(item.isPopular())

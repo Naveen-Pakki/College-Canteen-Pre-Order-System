@@ -4,6 +4,7 @@ import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { DietaryBadge } from '../components/ui/Badge';
 import { useOrders } from '../context/OrderContext';
+import { resolveItemMealType } from '../utils/orderHelpers';
 import { resolveMediaUrl } from '../services/api';
 import {
   ChefHat,
@@ -18,7 +19,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 
-export const ManageMenu = () => {
+export const ManageMenu = ({ embedded = false, mode = 'all' }) => {
   const {
     categories,
     menuItems,
@@ -169,52 +170,59 @@ export const ManageMenu = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
+  const showItems = mode === 'all' || mode === 'items';
+  const showCategoriesInline = mode === 'categories';
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full space-y-6 pb-24">
-
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
-          <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
-          <span>/</span>
-          <span className="text-slate-800 dark:text-[#F8FAFC]">Menu Catalog &amp; Categories</span>
-        </div>
+  const content = (
+    <div className="space-y-6">
+        {!embedded && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
+            <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
+            <span>/</span>
+            <span className="text-slate-800 dark:text-[#F8FAFC]">Menu Catalog &amp; Categories</span>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 dark:border-[#334155] gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <ChefHat className="w-7 h-7 text-teal-600 dark:text-teal-400" />
-              <span>Manage Food Menu &amp; Categories</span>
-            </h1>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
+              <ChefHat className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+              <span>{showCategoriesInline ? 'Food Categories' : 'Food Items Catalog'}</span>
+            </h2>
             <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
-              Create, edit, or deactivate canteen food items, upload dish images, and configure categories.
+              {showCategoriesInline
+                ? 'Create new food categories and control category active status.'
+                : 'Create, edit, or deactivate canteen food items, pricing, and dish images.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsCategoryModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-[#334155] text-slate-800 dark:text-[#F8FAFC] font-extrabold text-xs flex items-center gap-1.5 transition"
-            >
-              <FolderPlus className="w-4 h-4" />
-              <span>Categories ({categories.length})</span>
-            </button>
+          {showItems && (
+            <div className="flex flex-wrap items-center gap-2">
+              {(!embedded || mode === 'all') && (
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryModalOpen(true)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-[#334155] text-slate-800 dark:text-[#F8FAFC] font-extrabold text-xs flex items-center gap-1.5 transition"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                  <span>Categories ({categories.length})</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setFormData((prev) => ({ ...prev, categoryId: prev.categoryId || defaultCatId }));
-                setIsAddModalOpen(true);
-              }}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md flex items-center gap-1.5 transition"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Food Item</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormData((prev) => ({ ...prev, categoryId: prev.categoryId || defaultCatId }));
+                  setIsAddModalOpen(true);
+                }}
+                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md flex items-center gap-1.5 transition"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Food Item</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {errorMsg && (
@@ -224,7 +232,61 @@ export const ManageMenu = () => {
           </div>
         )}
 
+        {showCategoriesInline && (
+          <div className="bg-white dark:bg-[#172033] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-[#334155] shadow-soft space-y-5 max-w-3xl">
+            <form onSubmit={handleCreateCategory} className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <input
+                type="text"
+                placeholder="New Category Name (e.g. Juices)"
+                value={newCategory.categoryName}
+                onChange={(e) => setNewCategory({ ...newCategory, categoryName: e.target.value })}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155]"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Short description..."
+                value={newCategory.description}
+                onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155]"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <FolderPlus className="w-4 h-4" />
+                <span>Add Category</span>
+              </button>
+            </form>
+
+            <div className="divide-y divide-slate-100 dark:divide-[#334155] text-xs">
+              {categories.map((c) => (
+                <div key={c.id} className="py-3 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="font-extrabold text-slate-900 dark:text-[#F8FAFC] block">{c.categoryName}</span>
+                    <span className="text-[11px] text-slate-500 dark:text-[#94A3B8]">{c.description}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleCategoryStatus(c.id, !c.active)}
+                    className={`px-3 py-1 rounded-full text-[10px] font-black border ${
+                      c.active
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                        : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#1E293B] dark:text-slate-400 dark:border-[#334155]'
+                    }`}
+                  >
+                    {c.active ? 'ACTIVE' : 'INACTIVE'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Filter & Search Toolbar */}
+        {showItems && (
+        <>
         <div className="bg-white dark:bg-[#172033] rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-[#334155] shadow-soft space-y-4">
           <div className="relative max-w-md">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -358,8 +420,13 @@ export const ManageMenu = () => {
             </table>
           </div>
         </div>
+        </>
+        )}
+    </div>
+  );
 
-      </main>
+  const modals = (
+    <>
 
       {/* ADD / EDIT FOOD MODAL */}
       {(isAddModalOpen || editingItem) && (
@@ -404,10 +471,16 @@ export const ManageMenu = () => {
                   <label className="block font-bold mb-1">Category</label>
                   <select
                     value={editingItem ? (editingItem.categoryId || defaultCatId) : (formData.categoryId || defaultCatId)}
-                    onChange={(e) => editingItem
-                      ? setEditingItem({ ...editingItem, categoryId: Number(e.target.value) })
-                      : setFormData({ ...formData, categoryId: Number(e.target.value) })
-                    }
+                    onChange={(e) => {
+                      const nextCatId = Number(e.target.value);
+                      const nextCat = categories.find((c) => Number(c.id) === nextCatId);
+                      const nextMealType = resolveItemMealType({ category: nextCat?.categoryName || '' });
+                      if (editingItem) {
+                        setEditingItem({ ...editingItem, categoryId: nextCatId, category: nextCat?.categoryName, mealType: nextMealType });
+                      } else {
+                        setFormData({ ...formData, categoryId: nextCatId, mealType: nextMealType });
+                      }
+                    }}
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155]"
                   >
                     {categories.map((cat) => (
@@ -645,7 +718,25 @@ export const ManageMenu = () => {
           </div>
         </div>
       )}
+    </>
+  );
 
+  if (embedded) {
+    return (
+      <>
+        {content}
+        {modals}
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full pb-24">
+        {content}
+      </main>
+      {modals}
       <Footer />
     </div>
   );

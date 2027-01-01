@@ -80,6 +80,11 @@ public class FoodItemService {
             throw new InvalidOperationException("Stock must be a non-negative integer.");
         }
 
+        MealType effectiveMealType = businessRuleService.resolveEffectiveMealType(
+                request.getMealType(),
+                category.getCategoryName()
+        );
+
         FoodItem item = FoodItem.builder()
                 .foodName(trimmedName)
                 .description(request.getDescription())
@@ -89,7 +94,7 @@ public class FoodItemService {
                 .availableStock(request.getAvailableStock())
                 .active(request.getActive() != null ? request.getActive() : true)
                 .availableToday(request.getAvailableToday() != null ? request.getAvailableToday() : true)
-                .mealType(request.getMealType() != null ? request.getMealType() : MealType.LUNCH)
+                .mealType(effectiveMealType)
                 .isVeg(request.getIsVeg() != null ? request.getIsVeg() : true)
                 .prepTime(request.getPrepTime())
                 .isPopular(request.getIsPopular() != null ? request.getIsPopular() : false)
@@ -136,7 +141,8 @@ public class FoodItemService {
         item.setAvailableStock(request.getAvailableStock());
         if (request.getActive() != null) item.setActive(request.getActive());
         if (request.getAvailableToday() != null) item.setAvailableToday(request.getAvailableToday());
-        if (request.getMealType() != null) item.setMealType(request.getMealType());
+        MealType requestedOrExisting = request.getMealType() != null ? request.getMealType() : item.getMealType();
+        item.setMealType(businessRuleService.resolveEffectiveMealType(requestedOrExisting, category.getCategoryName()));
         if (request.getIsVeg() != null) item.setVeg(request.getIsVeg());
         item.setPrepTime(request.getPrepTime());
         if (request.getIsPopular() != null) item.setPopular(request.getIsPopular());
@@ -243,9 +249,10 @@ public class FoodItemService {
     }
 
     public FoodItemDto mapToDto(FoodItem item) {
-        boolean windowOpen = businessRuleService.isWindowOpen(item.getMealType());
-        String windowMessage = businessRuleService.getScheduleMessage(item.getMealType());
-        return FoodItemDto.fromEntity(item, windowOpen, windowMessage);
+        MealType effectiveMealType = businessRuleService.resolveEffectiveMealType(item);
+        boolean windowOpen = businessRuleService.isWindowOpen(effectiveMealType);
+        String windowMessage = businessRuleService.getScheduleMessage(effectiveMealType);
+        return FoodItemDto.fromEntity(item, effectiveMealType, windowOpen, windowMessage);
     }
 }
 

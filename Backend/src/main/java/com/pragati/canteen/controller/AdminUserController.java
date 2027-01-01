@@ -1,5 +1,7 @@
 package com.pragati.canteen.controller;
 
+import com.pragati.canteen.dto.AdminCreateUserRequest;
+import com.pragati.canteen.dto.AdminUpdateUserRequest;
 import com.pragati.canteen.dto.ApiResponse;
 import com.pragati.canteen.dto.UserDto;
 import com.pragati.canteen.dto.UserStatusUpdateRequest;
@@ -13,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -70,6 +73,29 @@ public class AdminUserController {
     public ResponseEntity<ApiResponse<UserDto>> getUserById(@PathVariable Long userId) {
         UserDto user = adminUserService.getUserById(userId);
         return ResponseEntity.ok(ApiResponse.success("User details fetched successfully.", user));
+    }
+
+    /**
+     * Creates a new Student or Faculty user account.
+     * ADMIN role creation is strictly rejected by AdminUserService.
+     */
+    @PostMapping
+    public ResponseEntity<ApiResponse<UserDto>> createUser(@Valid @RequestBody AdminCreateUserRequest request) {
+        UserDto created = adminUserService.createUser(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("User account created successfully.", created));
+    }
+
+    /**
+     * Updates a Student or Faculty user account's editable information.
+     */
+    @PutMapping("/{userId}")
+    public ResponseEntity<ApiResponse<UserDto>> updateUser(
+            @PathVariable Long userId,
+            @Valid @RequestBody AdminUpdateUserRequest request
+    ) {
+        UserDto updated = adminUserService.updateUser(userId, request);
+        return ResponseEntity.ok(ApiResponse.success("User account updated successfully.", updated));
     }
 
     /**

@@ -6,7 +6,6 @@ import { useAuth } from '../context/AuthContext';
 import Login from '../pages/Login';
 
 // Student & Faculty Customer Portal Pages
-import Home from '../pages/Home';
 import Menu from '../pages/Menu';
 import Cart from '../pages/Cart';
 import Checkout from '../pages/Checkout';
@@ -16,10 +15,8 @@ import Ticket from '../pages/Ticket';
 
 // Admin Management Portal Pages
 import AdminDashboard from '../admin/AdminDashboard';
-import TodaysFood from '../admin/TodaysFood';
-import ManageMenu from '../admin/ManageMenu';
-import ManageOrders from '../admin/ManageOrders';
-import ChefPreparation from '../admin/ChefPreparation';
+import MenuManagement from '../admin/MenuManagement';
+import OrderManagement from '../admin/OrderManagement';
 import AdminSettings from '../admin/AdminSettings';
 import AdminUsers from '../admin/AdminUsers';
 import AdminReports from '../admin/AdminReports';
@@ -52,7 +49,7 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
   if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
     return (
       <Navigate
-        to={currentUser.role === 'ADMIN' ? '/admin/dashboard' : '/home'}
+        to={currentUser.role === 'ADMIN' ? '/admin/dashboard' : '/menu'}
         replace
       />
     );
@@ -69,7 +66,7 @@ export const AppRoutes = () => {
   }
 
   const defaultHome = currentUser
-    ? (currentUser.role === 'ADMIN' ? '/admin/dashboard' : '/home')
+    ? (currentUser.role === 'ADMIN' ? '/admin/dashboard' : '/menu')
     : '/';
 
   return (
@@ -83,14 +80,8 @@ export const AppRoutes = () => {
       />
 
       {/* Student & Faculty Protected Routes */}
-      <Route
-        path="/home"
-        element={
-          <ProtectedRoute allowedRoles={['STUDENT', 'FACULTY']}>
-            <Home />
-          </ProtectedRoute>
-        }
-      />
+      {/* Redirect legacy /home route safely to consolidated Home (Today's Menu) */}
+      <Route path="/home" element={<Navigate to="/menu" replace />} />
       <Route
         path="/menu"
         element={
@@ -169,7 +160,7 @@ export const AppRoutes = () => {
         path="/admin/todays-food"
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
-            <TodaysFood />
+            <Navigate to="/admin/menu?tab=stock" replace />
           </ProtectedRoute>
         }
       />
@@ -177,7 +168,7 @@ export const AppRoutes = () => {
         path="/admin/menu"
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
-            <ManageMenu />
+            <MenuManagement />
           </ProtectedRoute>
         }
       />
@@ -185,7 +176,7 @@ export const AppRoutes = () => {
         path="/admin/orders"
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
-            <ManageOrders />
+            <OrderManagement />
           </ProtectedRoute>
         }
       />
@@ -193,7 +184,7 @@ export const AppRoutes = () => {
         path="/admin/chef-preparation"
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
-            <ChefPreparation />
+            <Navigate to="/admin/orders?tab=chef" replace />
           </ProtectedRoute>
         }
       />

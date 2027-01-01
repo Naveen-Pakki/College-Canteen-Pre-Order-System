@@ -237,7 +237,7 @@ export const AdminDashboard = () => {
               </div>
             </div>
             <Link
-              to="/admin/todays-food"
+              to="/admin/menu?tab=stock"
               className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 text-center"
             >
               Adjust Stock →
@@ -249,38 +249,38 @@ export const AdminDashboard = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
             <div>
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-[#1E293B] text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <h3 className="font-extrabold text-slate-900 dark:text-[#F8FAFC] text-base">Today&apos;s Food &amp; Stock</h3>
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-1 leading-relaxed">
-                Manage daily menu schedules, quick stock updates, and item availability.
-              </p>
-            </div>
-            <Link
-              to="/admin/todays-food"
-              className="py-2.5 px-4 rounded-xl bg-blue-50 dark:bg-[#1E293B] hover:bg-blue-100 dark:hover:bg-[#334155] text-blue-800 dark:text-blue-300 font-extrabold text-xs flex items-center justify-between transition"
-            >
-              <span>Manage Today&apos;s Food</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
-            <div>
               <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-[#1E293B] text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3">
                 <UtensilsCrossed className="w-5 h-5" />
               </div>
-              <h3 className="font-extrabold text-slate-900 dark:text-[#F8FAFC] text-base">Menu &amp; Categories</h3>
+              <h3 className="font-extrabold text-slate-900 dark:text-[#F8FAFC] text-base">Menu Management</h3>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-1 leading-relaxed">
-                Create food items, edit pricing, upload dish photos, and manage categories.
+                Manage today&apos;s stock, food items, categories, pricing, and daily menu schedules.
               </p>
             </div>
             <Link
               to="/admin/menu"
               className="py-2.5 px-4 rounded-xl bg-teal-50 dark:bg-[#1E293B] hover:bg-teal-100 dark:hover:bg-[#334155] text-teal-800 dark:text-teal-300 font-extrabold text-xs flex items-center justify-between transition"
             >
-              <span>Manage Menu</span>
+              <span>Open Menu Management</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
+            <div>
+              <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-[#1E293B] text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
+                <Layers className="w-5 h-5" />
+              </div>
+              <h3 className="font-extrabold text-slate-900 dark:text-[#F8FAFC] text-base">Order Management</h3>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-1 leading-relaxed">
+                Filter all campus orders, update statuses, and coordinate chef preparation.
+              </p>
+            </div>
+            <Link
+              to="/admin/orders"
+              className="py-2.5 px-4 rounded-xl bg-blue-50 dark:bg-[#1E293B] hover:bg-blue-100 dark:hover:bg-[#334155] text-blue-800 dark:text-blue-300 font-extrabold text-xs flex items-center justify-between transition"
+            >
+              <span>Open Order Management</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -340,11 +340,11 @@ export const AdminDashboard = () => {
             </div>
 
             <div className="flex items-center gap-3">
-              <Link to="/admin/chef-preparation" className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">
-                Chef Prep Desk →
+              <Link to="/admin/orders?tab=chef" className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline">
+                Chef Preparation →
               </Link>
-              <Link to="/admin/orders" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                Full Orders Ledger →
+              <Link to="/admin/orders?tab=orders" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                All Orders →
               </Link>
             </div>
           </div>

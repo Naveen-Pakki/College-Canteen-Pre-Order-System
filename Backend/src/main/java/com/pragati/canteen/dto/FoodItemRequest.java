@@ -44,8 +44,8 @@ public class FoodItemRequest {
     @JsonAlias({"image"})
     private String imageUrl;
 
-    @Builder.Default
-    private MealType mealType = MealType.LUNCH;
+    // Nullable so FoodItemService resolves the proper MealType from category when omitted
+    private MealType mealType;
 
     @Builder.Default
     private Boolean isVeg = true;

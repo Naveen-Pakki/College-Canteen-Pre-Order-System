@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { resolveItemMealType } from '../utils/orderHelpers';
 
 const TimeContext = createContext();
 
@@ -257,10 +258,10 @@ export const TimeProvider = ({ children }) => {
 
   // Comprehensive evaluator for a food item's time-based status
   const getItemStatus = (item) => {
-    const stock = Number(item.stockQuantity ?? 50);
+    const stock = Number(item?.stockQuantity ?? item?.availableStock ?? 0);
 
     // 1. Check Sold Out / Inactive
-    if (item.isAvailable === false || stock <= 0) {
+    if (item?.active === false || item?.availableToday === false || item?.isAvailable === false || stock <= 0) {
       return {
         isOpen: false,
         isSoldOut: true,
@@ -272,8 +273,11 @@ export const TimeProvider = ({ children }) => {
       };
     }
 
-    // 2. Check All-Day Items (always accessible if stock > 0)
-    if (item.isAllDay || item.category === 'All-Day Items' || item.mealType === 'ALL_DAY') {
+    // 2. Resolve canonical mealType from category & item metadata (All-Day categories NEVER fall back to Lunch)
+    const effectiveMealType = resolveItemMealType(item);
+
+    // 3. Check All-Day Items (Packaged Snacks, Biscuits, Ice Creams, Beverages, All-Day Items)
+    if (effectiveMealType === 'ALL_DAY') {
       return {
         isOpen: true,
         isAllDay: true,
@@ -285,14 +289,28 @@ export const TimeProvider = ({ children }) => {
       };
     }
 
-    // 3. Determine schedule window
-    let schedule = schedules.lunch;
-    if (item.mealType === 'BREAKFAST' || item.category === 'Morning Tiffins') {
+    // 4. Determine schedule window strictly by effectiveMealType
+    let schedule = schedules.allDay;
+    if (effectiveMealType === 'BREAKFAST') {
       schedule = schedules.breakfast;
-    } else if (item.mealType === 'SNACKS' || item.category === 'Evening Snacks') {
+    } else if (effectiveMealType === 'LUNCH') {
+      schedule = schedules.lunch;
+    } else if (effectiveMealType === 'SNACKS') {
       schedule = schedules.eveningSnacks;
-    } else if (item.mealType === 'CAKE' || item.category === 'Cakes / Special Orders') {
+    } else if (effectiveMealType === 'CAKE') {
       schedule = schedules.cake;
+    }
+
+    if (schedule?.alwaysAvailable) {
+      return {
+        isOpen: true,
+        isAllDay: true,
+        status: 'AVAILABLE_ALL_DAY',
+        badge: 'ALL DAY',
+        badgeClass: 'bg-teal-600 text-white',
+        message: 'Available throughout the day while stock lasts.',
+        stockRemaining: stock
+      };
     }
 
     // Override with item-specific start and end if configured by Admin
@@ -357,7 +375,7 @@ export const TimeProvider = ({ children }) => {
     return {
       isOpen: true,
       status: 'OPEN',
-      badge: item.mealType === 'LUNCH' ? 'PRE-ORDER OPEN' : 'AVAILABLE',
+      badge: effectiveMealType === 'LUNCH' ? 'PRE-ORDER OPEN' : 'AVAILABLE',
       badgeClass: 'bg-emerald-600 text-white',
       message: `Open until ${endStr}.`,
       pickupMessage: schedule.pickupMessage,

@@ -426,5 +426,33 @@ class CartServiceTest {
         assertThat(cartNoPerItemGst.getTax()).isEqualByComparingTo("0.49");
         assertThat(cartNoPerItemGst.getGrandTotal()).isEqualByComparingTo("24.89");
     }
+
+    @Test
+    @DisplayName("Packaged Snacks in Cart expose mealType ALL_DAY and open window regardless of time")
+    void testPackagedSnacksCartItemIsAllDay() {
+        FoodCategory packagedCat = FoodCategory.builder().id(7L).categoryName("Packaged Snacks").active(true).build();
+        FoodItem lays = FoodItem.builder()
+                .id(150L)
+                .foodName("Lays Classic Salted Chips")
+                .category(packagedCat)
+                .price(new BigDecimal("20.00"))
+                .availableStock(50)
+                .active(true)
+                .availableToday(true)
+                .mealType(MealType.ALL_DAY)
+                .build();
+        foodDb.put(150L, lays);
+
+        CartDto cart = cartService.addItemToCart(AddToCartRequest.builder().foodItemId(150L).quantity(2).build());
+
+        assertThat(cart.getItems()).hasSize(1);
+        CartItemDto item = cart.getItems().get(0);
+        assertThat(item.getCategoryName()).isEqualTo("Packaged Snacks");
+        assertThat(item.getMealType()).isEqualTo(MealType.ALL_DAY);
+        assertThat(item.isAllDay()).isTrue();
+        assertThat(item.isOrderingWindowOpen()).isTrue();
+        assertThat(item.getOrderingWindowMessage()).contains("Available all day");
+        assertThat(cart.isHasInvalidItems()).isFalse();
+    }
 }
 

@@ -28,6 +28,8 @@ import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -87,7 +89,37 @@ class AdminDashboardAndUserControllerTest {
 
     private static class StubAdminUserService extends AdminUserService {
         public StubAdminUserService() {
-            super(null);
+            super(null, null);
+        }
+
+        @Override
+        public UserDto createUser(AdminCreateUserRequest request) {
+            return UserDto.builder()
+                    .id(10L)
+                    .registrationId(request.getRegistrationId().trim().toUpperCase())
+                    .name(request.getFullName().trim())
+                    .fullName(request.getFullName().trim())
+                    .email(request.getEmail().trim().toLowerCase())
+                    .phone(request.getPhone())
+                    .department(request.getDepartment())
+                    .role(request.getRole())
+                    .active(true)
+                    .build();
+        }
+
+        @Override
+        public UserDto updateUser(Long userId, AdminUpdateUserRequest request) {
+            return UserDto.builder()
+                    .id(userId)
+                    .registrationId("FAC1024")
+                    .name(request.getFullName().trim())
+                    .fullName(request.getFullName().trim())
+                    .email(request.getEmail().trim().toLowerCase())
+                    .phone(request.getPhone())
+                    .department(request.getDepartment())
+                    .role(request.getRole() != null ? request.getRole() : Role.FACULTY)
+                    .active(true)
+                    .build();
         }
 
         @Override
@@ -205,6 +237,44 @@ class AdminDashboardAndUserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUCCESS"))
                 .andExpect(jsonPath("$.data.active").value(false));
+    }
+
+    @Test
+    @DisplayName("POST /api/admin/users creates a new Student/Faculty account")
+    void testCreateUserEndpoint() throws Exception {
+        AdminCreateUserRequest req = AdminCreateUserRequest.builder()
+                .fullName("Kiran Kumar")
+                .registrationId("23A91A0599")
+                .email("kiran@pragati.edu.in")
+                .role(Role.STUDENT)
+                .password("pass1234")
+                .confirmPassword("pass1234")
+                .build();
+
+        userMockMvc.perform(post("/api/admin/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.registrationId").value("23A91A0599"))
+                .andExpect(jsonPath("$.data.role").value("STUDENT"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/admin/users/{id} updates account details")
+    void testUpdateUserEndpoint() throws Exception {
+        AdminUpdateUserRequest req = AdminUpdateUserRequest.builder()
+                .fullName("Dr. S. Prasad Updated")
+                .email("prasad.updated@pragati.edu.in")
+                .role(Role.FACULTY)
+                .build();
+
+        userMockMvc.perform(put("/api/admin/users/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"))
+                .andExpect(jsonPath("$.data.fullName").value("Dr. S. Prasad Updated"));
     }
 
     @Test

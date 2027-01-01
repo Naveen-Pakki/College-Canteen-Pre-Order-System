@@ -5,7 +5,8 @@ import {
   CUSTOMER_PROGRESS_FLOW,
   getNextOrderStage,
   normalizeFoodDto,
-  normalizeOrderDto
+  normalizeOrderDto,
+  resolveItemMealType
 } from '../utils/orderHelpers';
 
 export const ORDER_STATUS_FLOW = CUSTOMER_PROGRESS_FLOW;
@@ -196,6 +197,13 @@ export const OrderProvider = ({ children }) => {
       categoryId = categories[0].id;
     }
 
+    const matchedCat = categories.find((c) => Number(c.id) === Number(categoryId));
+    const resolvedCategoryName = matchedCat?.categoryName || item.category || '';
+    const resolvedMealType = resolveItemMealType({
+      category: resolvedCategoryName,
+      mealType: item.mealType
+    });
+
     return {
       foodName: item.foodName ?? item.name,
       description: item.description || '',
@@ -203,7 +211,7 @@ export const OrderProvider = ({ children }) => {
       price: Number(item.price),
       availableStock: Number(item.availableStock ?? item.stockQuantity ?? 0),
       imageUrl: item.imageUrl ?? item.image ?? '',
-      mealType: item.mealType || 'LUNCH',
+      mealType: resolvedMealType,
       isVeg: item.isVeg !== false,
       prepTime: item.prepTime || '10 mins',
       isPopular: Boolean(item.isPopular),

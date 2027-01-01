@@ -111,20 +111,17 @@ export const Navbar = () => {
 
   // Navigation for Student / Faculty (Shared same portal)
   const userNavLinks = [
-    { name: 'Home', path: '/home' },
-    { name: "Today's Menu", path: '/menu' },
+    { name: 'Home', path: '/menu' },
     { name: 'My Cart', path: '/cart' },
     { name: 'My Orders', path: '/orders' },
     { name: 'Profile', path: '/profile' }
   ];
 
-  // Navigation for Admin Portal (Includes Users & Reports)
+  // Navigation for Admin Portal (Consolidated 6 main sections)
   const adminNavLinks = [
     { name: 'Dashboard', path: '/admin/dashboard' },
-    { name: "Today's Food", path: '/admin/todays-food' },
-    { name: 'Manage Menu', path: '/admin/menu' },
-    { name: 'Orders', path: '/admin/orders' },
-    { name: 'Chef Prep', path: '/admin/chef-preparation' },
+    { name: 'Menu Management', path: '/admin/menu' },
+    { name: 'Order Management', path: '/admin/orders' },
     { name: 'Users', path: '/admin/users' },
     { name: 'Reports', path: '/admin/reports' },
     { name: 'Settings', path: '/admin/settings' }
@@ -144,7 +141,7 @@ export const Navbar = () => {
         <div className="flex items-center justify-between h-16 sm:h-20">
           
           {/* Pragati University Brand Logo */}
-          <Link to={isAdmin ? "/admin/dashboard" : (currentUser ? "/home" : "/")} className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+          <Link to={isAdmin ? "/admin/dashboard" : (currentUser ? "/menu" : "/")} className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-slate-200/90 dark:border-[#334155] shadow-xs flex items-center justify-center p-0.5 group-hover:scale-105 transition-transform overflow-hidden shrink-0">
               <img
                 src={pragatiLogo}

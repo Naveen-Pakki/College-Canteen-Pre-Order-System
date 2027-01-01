@@ -239,9 +239,10 @@ public class CartService {
 
         if (cart.getItems() != null) {
             for (CartItem item : cart.getItems()) {
-                boolean windowOpen = businessRuleService.isWindowOpen(item.getFoodItem().getMealType());
-                String windowMsg = businessRuleService.getScheduleMessage(item.getFoodItem().getMealType());
-                itemDtos.add(CartItemDto.fromEntity(item, windowOpen, windowMsg));
+                var effectiveMealType = businessRuleService.resolveEffectiveMealType(item.getFoodItem());
+                boolean windowOpen = businessRuleService.isWindowOpen(effectiveMealType);
+                String windowMsg = businessRuleService.getScheduleMessage(effectiveMealType);
+                itemDtos.add(CartItemDto.fromEntity(item, effectiveMealType, windowOpen, windowMsg));
             }
         }
 

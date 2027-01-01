@@ -17,7 +17,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 
-export const TodaysFood = () => {
+export const TodaysFood = ({ embedded = false, mode = 'all' }) => {
   const {
     categories,
     menuItems,
@@ -92,27 +92,30 @@ export const TodaysFood = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
+  const showDaily = mode === 'all' || mode === 'daily';
+  const showStock = mode === 'all' || mode === 'stock';
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full space-y-6 pb-24">
-
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
-          <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
-          <span>/</span>
-          <span className="text-slate-800 dark:text-[#F8FAFC]">Today&apos;s Food &amp; Stock Control</span>
-        </div>
+  const content = (
+    <div className="space-y-6">
+        {!embedded && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
+            <Link to="/admin/dashboard" className="hover:text-blue-600 dark:hover:text-blue-400">Admin</Link>
+            <span>/</span>
+            <span className="text-slate-800 dark:text-[#F8FAFC]">Today&apos;s Food &amp; Stock Control</span>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 dark:border-[#334155] gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
-              <Calendar className="w-7 h-7 text-blue-600 dark:text-blue-400" />
-              <span>Today&apos;s Daily Menu &amp; Stock Control</span>
-            </h1>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <span>{mode === 'daily' ? "Today's Daily Menu" : mode === 'stock' ? 'Stock & Availability' : "Today's Daily Menu & Stock Control"}</span>
+            </h2>
             <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
-              Schedule items for {formattedDate} and manage real-time stock quantities.
+              {mode === 'daily'
+                ? `Schedule featured items for ${formattedDate}.`
+                : `Manage real-time stock quantities and availability for ${formattedDate}.`}
             </p>
           </div>
 
@@ -120,17 +123,19 @@ export const TodaysFood = () => {
             <button
               type="button"
               onClick={refreshMenu}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-[#334155] text-xs font-bold inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1E293B] hover:bg-slate-200 dark:hover:bg-[#334155] text-xs font-bold inline-flex items-center gap-1.5"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Sync Menu</span>
             </button>
-            <Link
-              to="/admin/menu"
-              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold"
-            >
-              Full Catalog Editor →
-            </Link>
+            {!embedded && (
+              <Link
+                to="/admin/menu?tab=items"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold"
+              >
+                Full Catalog Editor →
+              </Link>
+            )}
           </div>
         </div>
 
@@ -149,6 +154,7 @@ export const TodaysFood = () => {
         )}
 
         {/* Daily Menu Assignments Section */}
+        {showDaily && (
         <section className="bg-white dark:bg-[#172033] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-[#334155] shadow-soft space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#334155]">
             <div>
@@ -220,7 +226,11 @@ export const TodaysFood = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => removeFromDailyMenu(dm.id)}
+                      onClick={() => {
+                        if (window.confirm(`Remove "${dm.foodItem?.name || 'this item'}" from today's menu?`)) {
+                          removeFromDailyMenu(dm.id);
+                        }
+                      }}
                       className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                       title="Remove from today's menu"
                     >
@@ -232,8 +242,10 @@ export const TodaysFood = () => {
             </div>
           )}
         </section>
+        )}
 
         {/* Quick Stock Control Table */}
+        {showStock && (
         <div className="bg-white dark:bg-[#172033] rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-[#334155] shadow-soft space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
@@ -309,17 +321,32 @@ export const TodaysFood = () => {
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <button
-                          type="button"
-                          onClick={() => toggleItemAvailability(item.id, !item.availableToday)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-black border ${
-                            item.availableToday
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                              : 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-[#1E293B] dark:text-slate-400 dark:border-[#334155]'
-                          }`}
-                        >
-                          {item.availableToday ? 'ON MENU' : 'HIDDEN'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                            Number(item.availableStock) <= 0
+                              ? 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                              : (!item.active || !item.availableToday)
+                              ? 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                              : 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                          }`}>
+                            {Number(item.availableStock) <= 0
+                              ? 'SOLD OUT'
+                              : (!item.active || !item.availableToday)
+                              ? 'UNAVAILABLE'
+                              : 'AVAILABLE'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleItemAvailability(item.id, !item.availableToday)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              item.availableToday
+                                ? 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-[#1E293B] dark:text-[#CBD5E1] dark:border-[#334155]'
+                                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 dark:bg-[#1E293B] dark:text-slate-400 dark:border-[#334155]'
+                            }`}
+                          >
+                            {item.availableToday ? 'Set Hidden' : 'Set Visible'}
+                          </button>
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-2">
@@ -348,9 +375,20 @@ export const TodaysFood = () => {
             </table>
           </div>
         </div>
+        )}
+    </div>
+  );
 
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full pb-24">
+        {content}
       </main>
-
       <Footer />
     </div>
   );

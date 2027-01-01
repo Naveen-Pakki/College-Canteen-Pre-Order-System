@@ -168,12 +168,78 @@ export function normalizeOrderDto(dto) {
   };
 }
 
+const ALL_DAY_CATEGORIES = new Set([
+  'PACKAGED SNACKS',
+  'BISCUITS',
+  'BISCUIT',
+  'ICE CREAMS',
+  'ICE CREAM',
+  'BEVERAGES',
+  'DRINKS',
+  'COOL DRINKS',
+  'ALL DAY ITEMS',
+  'ALL DAY'
+]);
+
+export function normalizeCategoryKey(categoryName) {
+  if (!categoryName) return '';
+  return String(categoryName)
+    .trim()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .toUpperCase();
+}
+
+export function isAllDayCategoryName(categoryName) {
+  return ALL_DAY_CATEGORIES.has(normalizeCategoryKey(categoryName));
+}
+
+/**
+ * Resolves the canonical ordering MealType from category + mealType metadata.
+ * Ensures Packaged Snacks, Biscuits, Ice Creams, Beverages, and All-Day Items
+ * ALWAYS resolve to 'ALL_DAY' and never fall back to the Lunch window.
+ */
+export function resolveItemMealType(itemOrDto) {
+  if (!itemOrDto) return 'ALL_DAY';
+  const catName = itemOrDto.categoryName || itemOrDto.category || '';
+  if (isAllDayCategoryName(catName)) {
+    return 'ALL_DAY';
+  }
+
+  const rawMealType = itemOrDto.mealType
+    ? String(itemOrDto.mealType).trim().toUpperCase()
+    : '';
+  if (rawMealType === 'BREAKFAST' || rawMealType === 'LUNCH' || rawMealType === 'SNACKS' || rawMealType === 'CAKE' || rawMealType === 'ALL_DAY') {
+    return rawMealType;
+  }
+
+  if (itemOrDto.isAllDay === true) {
+    return 'ALL_DAY';
+  }
+
+  const normalizedCat = normalizeCategoryKey(catName);
+  if (normalizedCat === 'BREAKFAST' || normalizedCat === 'MORNING TIFFINS' || normalizedCat === 'TIFFINS') {
+    return 'BREAKFAST';
+  }
+  if (normalizedCat === 'LUNCH' || normalizedCat === 'MEALS' || normalizedCat === 'LUNCH MEALS') {
+    return 'LUNCH';
+  }
+  if (normalizedCat === 'EVENING SNACKS' || normalizedCat === 'SNACKS') {
+    return 'SNACKS';
+  }
+  if (normalizedCat === 'CAKES' || normalizedCat === 'CAKE' || normalizedCat === 'CELEBRATION CAKES' || normalizedCat === 'CAKES / SPECIAL ORDERS') {
+    return 'CAKE';
+  }
+
+  return 'ALL_DAY';
+}
+
 /**
  * Normalizes a backend FoodItemDto into a consistent frontend card/table object.
  */
 export function normalizeFoodDto(dto) {
   if (!dto) return null;
-  const mealType = dto.mealType || 'ALL_DAY';
+  const mealType = resolveItemMealType(dto);
   const stockQuantity = Number(dto.availableStock ?? dto.stockQuantity ?? 0);
   return {
     ...dto,
@@ -196,8 +262,10 @@ export function normalizeFoodDto(dto) {
     isVeg: dto.isVeg !== false,
     isPopular: Boolean(dto.isPopular),
     prepTime: dto.prepTime || '10 mins',
-    orderingWindowOpen: dto.orderingWindowOpen !== false,
-    orderingWindowMessage: dto.orderingWindowMessage || 'Available'
+    orderingWindowOpen: mealType === 'ALL_DAY' ? true : dto.orderingWindowOpen !== false,
+    orderingWindowMessage: mealType === 'ALL_DAY'
+      ? 'Available all day subject to stock'
+      : (dto.orderingWindowMessage || 'Available')
   };
 }
 

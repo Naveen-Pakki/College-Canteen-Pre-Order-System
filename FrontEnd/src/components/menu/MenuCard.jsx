@@ -113,7 +113,9 @@ export const MenuCard = ({ item }) => {
         <div className="absolute bottom-2 left-2 right-2 bg-slate-900/90 dark:bg-[#0B1120]/95 backdrop-blur-xs text-white px-2.5 py-1 rounded-xl text-[10px] font-semibold flex items-center justify-between border border-white/10">
           <span className="flex items-center gap-1 text-slate-200">
             <Clock className="w-3 h-3 text-amber-300" />
-            {item.isAllDay ? 'All Day Availability' : `${item.startTime || '9:00 AM'} – ${item.endTime || '12:00 PM'}`}
+            {(statusInfo.isAllDay || item.isAllDay)
+              ? 'All Day Availability'
+              : `${statusInfo.startStr || item.startTime || '6:00 AM'} – ${statusInfo.endStr || item.endTime || '12:00 PM'}`}
           </span>
           {item.pickupStart && (
             <span className="text-teal-300 text-[9px] font-mono">
@@ -239,7 +241,7 @@ export const MenuCard = ({ item }) => {
                 </span>
               ) : statusInfo.isUpcoming ? (
                 <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800 inline-block">
-                  Opens at {item.startTime}
+                  Opens at {statusInfo.startStr || item.startTime}
                 </span>
               ) : (
                 <span className="text-xs font-bold text-slate-600 dark:text-[#CBD5E1] bg-slate-100 dark:bg-[#1E293B] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-[#334155] inline-block">

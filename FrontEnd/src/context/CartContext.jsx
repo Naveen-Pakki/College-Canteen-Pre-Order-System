@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { cartAPI, resolveMediaUrl } from '../services/api';
-import { calculateCombinedOrderTotals } from '../utils/orderHelpers';
+import { calculateCombinedOrderTotals, resolveItemMealType } from '../utils/orderHelpers';
 
 const CartContext = createContext();
 
@@ -13,6 +13,8 @@ function normalizeCartItem(ci) {
   if (!ci) return null;
   const price = Number(ci.unitPrice ?? ci.price ?? 0);
   const quantity = Number(ci.quantity ?? 1);
+  const mealType = resolveItemMealType(ci);
+  const isAllDay = mealType === 'ALL_DAY';
   return {
     ...ci,
     id: ci.id, // Backend CartItem ID (used for PUT/DELETE /api/cart/items/{itemId})
@@ -21,6 +23,8 @@ function normalizeCartItem(ci) {
     foodName: ci.foodName || ci.name || 'Food Item',
     category: ci.categoryName || ci.category || 'Canteen Item',
     categoryName: ci.categoryName || ci.category || 'Canteen Item',
+    mealType,
+    isAllDay,
     image: resolveMediaUrl(ci.imageUrl || ci.image),
     imageUrl: ci.imageUrl || ci.image,
     isVeg: ci.isVeg !== false,
@@ -32,8 +36,10 @@ function normalizeCartItem(ci) {
     availableStock: Number(ci.availableStock ?? 0),
     active: ci.active !== false,
     availableToday: ci.availableToday !== false,
-    orderingWindowOpen: ci.orderingWindowOpen !== false,
-    orderingWindowMessage: ci.orderingWindowMessage || '',
+    orderingWindowOpen: isAllDay ? true : ci.orderingWindowOpen !== false,
+    orderingWindowMessage: isAllDay
+      ? 'Available all day subject to stock'
+      : (ci.orderingWindowMessage || ''),
     stockSufficient: ci.stockSufficient !== false
   };
 }

@@ -51,7 +51,7 @@ export const Login = () => {
       if (selectedPortal === 'user') {
         const result = await loginStudentOrFaculty(registrationId, password, rememberMe);
         if (result.success) {
-          navigate('/home');
+          navigate('/menu');
         } else {
           setErrorMsg(result.message);
         }
@@ -88,7 +88,7 @@ export const Login = () => {
 
       const result = await demoLogin(roleType, rememberMe);
       if (result.success) {
-        navigate(roleType === 'admin' ? '/admin/dashboard' : '/home');
+        navigate(roleType === 'admin' ? '/admin/dashboard' : '/menu');
       } else {
         setErrorMsg(result.message || 'Evaluation sign-in failed.');
       }
