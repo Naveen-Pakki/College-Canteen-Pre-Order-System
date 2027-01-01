@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { adminAPI } from '../services/api';
 import { formatDateTimeIST } from '../utils/orderHelpers';
@@ -241,7 +240,6 @@ export const AdminUsers = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full space-y-6 pb-24">
 

@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { DietaryBadge } from '../components/ui/Badge';
 import { useCart } from '../context/CartContext';
@@ -136,7 +135,6 @@ export const Checkout = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 pb-24">
         <div className="w-full max-w-md space-y-4">

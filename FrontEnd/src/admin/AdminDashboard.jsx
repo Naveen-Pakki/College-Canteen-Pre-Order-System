@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { useOrders } from '../context/OrderContext';
 import { useTime } from '../context/TimeContext';
@@ -86,7 +85,6 @@ export const AdminDashboard = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1 w-full space-y-6">
 
@@ -247,7 +245,7 @@ export const AdminDashboard = () => {
 
         {/* Quick Operations & Navigation Shortcuts */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft hover:shadow-soft-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between space-y-4">
             <div>
               <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-[#1E293B] text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3">
                 <UtensilsCrossed className="w-5 h-5" />
@@ -266,7 +264,7 @@ export const AdminDashboard = () => {
             </Link>
           </div>
 
-          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft hover:shadow-soft-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between space-y-4">
             <div>
               <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-[#1E293B] text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
                 <Layers className="w-5 h-5" />
@@ -285,7 +283,7 @@ export const AdminDashboard = () => {
             </Link>
           </div>
 
-          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft hover:shadow-soft-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between space-y-4">
             <div>
               <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-[#1E293B] text-purple-600 dark:text-purple-400 flex items-center justify-center mb-3">
                 <Users className="w-5 h-5" />
@@ -304,7 +302,7 @@ export const AdminDashboard = () => {
             </Link>
           </div>
 
-          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft flex flex-col justify-between space-y-4">
+          <div className="bg-white dark:bg-[#172033] p-5 rounded-3xl border border-slate-200 dark:border-[#334155] shadow-soft hover:shadow-soft-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between space-y-4">
             <div>
               <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-[#1E293B] text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
                 <BarChart3 className="w-5 h-5" />

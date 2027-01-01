@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { MenuCard } from '../components/menu/MenuCard';
 import { useOrders } from '../context/OrderContext';
@@ -85,49 +84,48 @@ export const Menu = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 w-full space-y-6 pb-28">
         
         {/* Navigation Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
-          <Link to="/menu" className="hover:text-blue-600">Home</Link>
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-[#94A3B8]">
+          <Link to="/menu" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Home</Link>
           <span>/</span>
-          <span className="text-slate-800">Pragati University Canteen Menu</span>
+          <span className="text-slate-800 dark:text-[#F8FAFC]">Pragati University Canteen Menu</span>
         </div>
 
         {/* Deadlines & Guidelines Notice Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex items-start gap-2.5">
-            <Coffee className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 flex items-start gap-2.5 shadow-xs">
+            <Coffee className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="block text-slate-900 font-extrabold">Morning Tiffins</strong>
-              <span className="text-[11px] text-amber-900 font-medium">{schedules.breakfast.start} – {schedules.breakfast.end}</span>
+              <strong className="block text-slate-900 dark:text-[#F8FAFC] font-extrabold">Morning Tiffins</strong>
+              <span className="text-[11px] text-amber-900 dark:text-amber-200/90 font-medium">{schedules.breakfast.start} – {schedules.breakfast.end}</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 flex items-start gap-2.5">
-            <Clock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/70 text-blue-950 dark:text-blue-100 flex items-start gap-2.5 shadow-xs">
+            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="block text-slate-900 font-extrabold">Lunch Pre-Orders</strong>
-              <span className="text-[11px] text-blue-900 font-medium">{schedules.lunch.start} – {schedules.lunch.end} (Pickup 12–2 PM)</span>
+              <strong className="block text-slate-900 dark:text-[#F8FAFC] font-extrabold">Lunch Pre-Orders</strong>
+              <span className="text-[11px] text-blue-900 dark:text-blue-200/90 font-medium">{schedules.lunch.start} – {schedules.lunch.end} (Pickup 12–2 PM)</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-950 flex items-start gap-2.5">
-            <UtensilsCrossed className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-teal-50 dark:bg-teal-950/35 border border-teal-200 dark:border-teal-800/70 text-teal-950 dark:text-teal-100 flex items-start gap-2.5 shadow-xs">
+            <UtensilsCrossed className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="block text-slate-900 font-extrabold">Evening Snacks</strong>
-              <span className="text-[11px] text-teal-900 font-medium">{schedules.eveningSnacks.start} – {schedules.eveningSnacks.end}</span>
+              <strong className="block text-slate-900 dark:text-[#F8FAFC] font-extrabold">Evening Snacks</strong>
+              <span className="text-[11px] text-teal-900 dark:text-teal-200/90 font-medium">{schedules.eveningSnacks.start} – {schedules.eveningSnacks.end}</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-purple-950 flex items-start gap-2.5">
-            <Cake className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-purple-50 dark:bg-purple-950/35 border border-purple-200 dark:border-purple-800/70 text-purple-950 dark:text-purple-100 flex items-start gap-2.5 shadow-xs">
+            <Cake className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
             <div>
-              <strong className="block text-slate-900 font-extrabold">Celebration Cakes</strong>
-              <span className="text-[11px] text-purple-900 font-medium">Book before {schedules.cake.end} (Pickup after 3 PM)</span>
+              <strong className="block text-slate-900 dark:text-[#F8FAFC] font-extrabold">Celebration Cakes</strong>
+              <span className="text-[11px] text-purple-900 dark:text-purple-200/90 font-medium">Book before {schedules.cake.end} (Pickup after 3 PM)</span>
             </div>
           </div>
 
@@ -269,7 +267,7 @@ export const Menu = () => {
 
                 {/* 2. All-Day Items (Active) */}
                 <section className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC]">
                         All-Day Items & Packaged Snacks
@@ -288,7 +286,7 @@ export const Menu = () => {
 
                 {/* 3. Upcoming: Lunch Pre-Orders (Opens at 9:00 AM) */}
                 <section className="space-y-4 opacity-80">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
                       <span className="text-[10px] font-black uppercase tracking-wider text-blue-600 block">UPCOMING TODAY</span>
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC]">
@@ -342,7 +340,7 @@ export const Menu = () => {
 
                 {/* 2. All-Day Items (Active) */}
                 <section className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC]">
                         All-Day Items & Packaged Snacks
@@ -383,12 +381,12 @@ export const Menu = () => {
 
                 {/* 4. Closed Breakfast Section (Prompt Rule 1: "After 9:30 AM: Do NOT allow new breakfast pre-orders") */}
                 <section className="space-y-4 opacity-60">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">
                         CLOSED FOR TODAY
                       </span>
-                      <h2 className="text-base sm:text-lg font-black text-slate-700 mt-1">
+                      <h2 className="text-base sm:text-lg font-black text-slate-700 dark:text-slate-300 mt-1">
                         Morning Tiffins (Breakfast ordering is closed)
                       </h2>
                     </div>
@@ -406,7 +404,7 @@ export const Menu = () => {
             {currentMealPhase.type === 'LUNCH_PICKUP' && (
               <>
                 {/* Notice Card for Lunch Pickup */}
-                <div className="p-5 rounded-3xl bg-emerald-50 border border-emerald-300 text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-5 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
                       <Clock className="w-5 h-5" />
@@ -415,7 +413,7 @@ export const Menu = () => {
                       <h3 className="font-black text-base text-slate-900 dark:text-[#F8FAFC]">
                         Lunch Pickup Window Active (12:00 PM – 2:00 PM)
                       </h3>
-                      <p className="text-xs text-slate-600 mt-0.5">
+                      <p className="text-xs text-slate-600 dark:text-emerald-200/80 mt-0.5">
                         Lunch pre-ordering is closed. Students and faculty with digital tickets can collect their orders at the canteen.
                       </p>
                     </div>
@@ -431,7 +429,7 @@ export const Menu = () => {
 
                 {/* All-Day Items */}
                 <section className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC]">
                         Available Now: All-Day Items
@@ -448,12 +446,12 @@ export const Menu = () => {
 
                 {/* Closed Lunch Items */}
                 <section className="space-y-4 opacity-60">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">
                         PRE-ORDERS CLOSED
                       </span>
-                      <h2 className="text-base sm:text-lg font-black text-slate-700 mt-1">
+                      <h2 className="text-base sm:text-lg font-black text-slate-700 dark:text-slate-300 mt-1">
                         Lunch Items (Pre-ordering closed at 12:00 PM)
                       </h2>
                     </div>
@@ -499,7 +497,7 @@ export const Menu = () => {
 
                 {/* 2. All-Day Items (Active) */}
                 <section className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
                       <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#F8FAFC]">
                         All-Day Items & Packaged Snacks
@@ -516,12 +514,12 @@ export const Menu = () => {
 
                 {/* Closed Lunch Items */}
                 <section className="space-y-4 opacity-60">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">
                         PRE-ORDERS CLOSED
                       </span>
-                      <h2 className="text-base sm:text-lg font-black text-slate-700 mt-1">
+                      <h2 className="text-base sm:text-lg font-black text-slate-700 dark:text-slate-300 mt-1">
                         Lunch Pre-Orders (Closed for Today)
                       </h2>
                     </div>
@@ -540,7 +538,7 @@ export const Menu = () => {
               <>
                 {/* 1. All-Day Items (Active) */}
                 <section className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 border border-teal-300 text-[10px] font-black uppercase">
@@ -563,24 +561,24 @@ export const Menu = () => {
                 </section>
 
                 {/* Notice for Cake Pickup */}
-                <div className="p-4 rounded-3xl bg-purple-50 border border-purple-200 text-purple-950 flex items-center justify-between gap-3 text-xs">
+                <div className="p-4 rounded-3xl bg-purple-50 dark:bg-purple-950/35 border border-purple-200 dark:border-purple-800/70 text-purple-950 dark:text-purple-100 flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2.5">
-                    <Cake className="w-5 h-5 text-purple-600 shrink-0" />
+                    <Cake className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
                     <span><strong>Cake Orders:</strong> Pre-ordered celebration cakes can be collected at the canteen once marked ready.</span>
                   </div>
-                  <Link to="/orders" className="text-purple-700 font-bold hover:underline shrink-0">
+                  <Link to="/orders" className="text-purple-700 dark:text-purple-300 font-bold hover:underline shrink-0">
                     View Ticket →
                   </Link>
                 </div>
 
                 {/* Closed Evening Snacks */}
                 <section className="space-y-4 opacity-60">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-[#334155]">
                     <div>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-black uppercase">
                         SNACKS CLOSED
                       </span>
-                      <h2 className="text-base sm:text-lg font-black text-slate-700 mt-1">
+                      <h2 className="text-base sm:text-lg font-black text-slate-700 dark:text-slate-300 mt-1">
                         Evening Snacks (Ordering closed at 3:30 PM)
                       </h2>
                     </div>
@@ -600,20 +598,20 @@ export const Menu = () => {
           /* VIEW 2: SPECIFIC CATEGORY TAB VIEW                             */
           /* ============================================================== */
           <div className="space-y-5">
-            <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#94A3B8] px-1">
               <span>
-                Showing <strong>{specificCategoryItems.length}</strong> items in <strong>{activeCategory}</strong>
+                Showing <strong className="text-slate-900 dark:text-[#F8FAFC]">{specificCategoryItems.length}</strong> items in <strong className="text-slate-900 dark:text-[#F8FAFC]">{activeCategory}</strong>
               </span>
-              <span className="text-teal-700 font-semibold font-mono">
+              <span className="text-teal-700 dark:text-teal-400 font-semibold font-mono">
                 Current Time: {formattedTime}
               </span>
             </div>
 
             {specificCategoryItems.length === 0 ? (
-              <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 max-w-md mx-auto space-y-3">
-                <AlertCircle className="w-10 h-10 text-slate-400 mx-auto" />
-                <h3 className="font-extrabold text-slate-900 text-base">No food items found</h3>
-                <p className="text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#172033] rounded-3xl p-12 text-center border border-slate-200 dark:border-[#334155] shadow-soft max-w-md mx-auto space-y-3">
+                <AlertCircle className="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto" />
+                <h3 className="font-extrabold text-slate-900 dark:text-[#F8FAFC] text-base">No food items found</h3>
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                   No dishes match your active filter criteria. Try changing the category or clearing the search query.
                 </p>
                 <button
@@ -624,7 +622,7 @@ export const Menu = () => {
                     setAvailableOnly(false);
                     handleCategorySelect('All');
                   }}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs"
                 >
                   Reset to All Categories
                 </button>
@@ -643,10 +641,10 @@ export const Menu = () => {
 
       {/* Sticky Bottom Cart Bar (if items in cart) */}
       {itemCount > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#334155] shadow-2xl p-3 sm:p-4 animate-in slide-in-from-bottom-4 duration-300">
+        <div className="sticky bottom-0 z-30 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-slate-200 dark:border-[#334155] shadow-2xl p-3 sm:p-4 animate-in slide-in-from-bottom-4 duration-300">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow-md">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-md">
                 {itemCount}
               </div>
               <div>
@@ -657,7 +655,7 @@ export const Menu = () => {
 
             <Link
               to="/cart"
-              className="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm shadow-lg shadow-blue-500/25 flex items-center gap-2 transition active:scale-95"
+              className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition active:scale-95"
             >
               <span>View Cart & Proceed</span>
               <ShoppingBag className="w-4 h-4" />

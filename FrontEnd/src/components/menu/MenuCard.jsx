@@ -73,9 +73,9 @@ export const MenuCard = ({ item }) => {
   };
 
   return (
-    <div className={`bg-white dark:bg-[#172033] rounded-3xl border transition-all flex flex-col justify-between overflow-hidden group ${
+    <div className={`bg-white dark:bg-[#172033] rounded-3xl border transition-all duration-200 flex flex-col justify-between overflow-hidden group ${
       isOrderable
-        ? 'border-slate-200/90 dark:border-[#334155] hover:border-blue-400 dark:hover:border-blue-500 hover:shadow-soft-lg'
+        ? 'border-slate-200/90 dark:border-[#334155] hover:border-emerald-400/80 dark:hover:border-emerald-500/70 hover:shadow-soft-lg hover:-translate-y-0.5'
         : 'border-slate-200/80 dark:border-[#334155] bg-slate-50/70 dark:bg-[#111827]/80 opacity-85'
     }`}>
       

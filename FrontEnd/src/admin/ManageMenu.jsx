@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { DietaryBadge } from '../components/ui/Badge';
 import { useOrders } from '../context/OrderContext';
@@ -732,7 +731,6 @@ export const ManageMenu = ({ embedded = false, mode = 'all' }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full pb-24">
         {content}
       </main>

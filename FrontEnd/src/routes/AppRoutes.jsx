@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AppSidebarLayout } from '../components/common/AppSidebarLayout';
 
 // Public Entry & Auth
 import Login from '../pages/Login';
@@ -55,7 +56,7 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
     );
   }
 
-  return children;
+  return <AppSidebarLayout>{children}</AppSidebarLayout>;
 };
 
 export const AppRoutes = () => {

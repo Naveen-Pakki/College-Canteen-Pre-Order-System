@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { CartItem } from '../components/cart/CartItem';
 import { useCart } from '../context/CartContext';
@@ -71,7 +70,6 @@ export const Cart = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors">
-      <Navbar />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full space-y-6">
         
@@ -139,12 +137,12 @@ export const Cart = () => {
 
         {cartItems.length === 0 ? (
           /* Empty Cart State */
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-soft max-w-md mx-auto space-y-4 my-8">
-            <div className="w-16 h-16 rounded-3xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+          <div className="bg-white dark:bg-[#172033] rounded-3xl p-12 text-center border border-slate-200 dark:border-[#334155] shadow-soft max-w-md mx-auto space-y-4 my-8">
+            <div className="w-16 h-16 rounded-3xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
               <ShoppingBag className="w-8 h-8" />
             </div>
-            <h2 className="text-xl font-extrabold text-slate-900">Your cart is currently empty</h2>
-            <p className="text-xs text-slate-500 max-w-xs mx-auto">
+            <h2 className="text-xl font-extrabold text-slate-900 dark:text-[#F8FAFC]">Your cart is currently empty</h2>
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8] max-w-xs mx-auto">
               Browse today's available Pragati University canteen menu and reserve your meal before break time.
             </p>
             <div className="pt-2">
@@ -210,7 +208,7 @@ export const Cart = () => {
                       <span className="text-base font-black block">Total Amount</span>
                       <span className="text-[10px] text-slate-400 dark:text-[#94A3B8]">All prices in Indian Rupees (₹)</span>
                     </div>
-                    <span className="text-2xl font-black text-blue-600 dark:text-[#3B82F6]">
+                    <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
                       ₹{grandTotal.toFixed(2)}
                     </span>
                   </div>
@@ -224,7 +222,7 @@ export const Cart = () => {
                   className={`w-full py-4 rounded-2xl font-black text-sm shadow-xl flex items-center justify-center gap-2 transition active:scale-98 ${
                     validationResults.hasInvalidItems
                       ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20'
                   }`}
                 >
                   <span>{validationResults.hasInvalidItems ? 'Remove Closed Items to Checkout' : 'Proceed to Checkout'}</span>
@@ -234,7 +232,7 @@ export const Cart = () => {
                 <div className="text-center">
                   <Link
                     to="/menu"
-                    className="text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+                    className="text-xs font-bold text-slate-500 dark:text-[#94A3B8] hover:text-slate-800 dark:hover:text-[#F8FAFC] transition"
                   >
                     + Add more items
                   </Link>
