@@ -7,7 +7,12 @@ import {
   AlertCircle,
   Clock
 } from 'lucide-react';
-import { formatOrderStatusLabel, getOrderStatusBadgeClasses, normalizeOrderStatus } from '../../utils/orderHelpers';
+import {
+  formatOrderStatusLabel,
+  getOrderStatusBadgeClasses,
+  normalizeOrderStatus,
+  calculateCombinedOrderTotals
+} from '../../utils/orderHelpers';
 import pragatiLogo from '../../assets/images/pragati-university-logo.jpg';
 
 export const OrderTicket = ({ order }) => {
@@ -16,9 +21,10 @@ export const OrderTicket = ({ order }) => {
   const orderStatus = normalizeOrderStatus(order.orderStatus || order.status);
   const paymentStatus = String(order.paymentStatus || 'PENDING').toUpperCase();
   const isPaid = paymentStatus === 'SUCCESS';
-  const subtotal = Number(order.subtotal ?? 0);
-  const tax = Number(order.tax ?? 0);
-  const totalAmount = Number(order.totalAmount ?? 0);
+  const computed = calculateCombinedOrderTotals(order.items);
+  const subtotal = Number(order.subtotal ?? computed.subtotal);
+  const tax = Number(order.tax ?? computed.tax);
+  const totalAmount = Number(order.totalAmount ?? computed.totalAmount);
 
   const handlePrint = () => {
     window.print();
@@ -129,7 +135,7 @@ export const OrderTicket = ({ order }) => {
             <span>₹{subtotal.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-slate-600 dark:text-[#CBD5E1]">
-            <span>Canteen GST (5%)</span>
+            <span>GST (2%)</span>
             <span>₹{tax.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-base font-black text-slate-900 dark:text-[#F8FAFC] pt-2 border-t border-dashed border-slate-300 dark:border-[#334155]">

@@ -64,8 +64,8 @@ public class CartDto {
         }
 
         subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
-        // 5% Canteen GST
-        BigDecimal tax = subtotal.multiply(new BigDecimal("0.05")).setScale(2, RoundingMode.HALF_UP);
+        // 2% Canteen GST
+        BigDecimal tax = subtotal.multiply(new BigDecimal("0.02")).setScale(2, RoundingMode.HALF_UP);
         BigDecimal grandTotal = subtotal.add(tax).setScale(2, RoundingMode.HALF_UP);
 
         return CartDto.builder()

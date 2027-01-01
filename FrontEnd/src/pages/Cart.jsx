@@ -201,7 +201,7 @@ export const Cart = () => {
                   </div>
 
                   <div className="flex justify-between text-slate-600 dark:text-[#CBD5E1]">
-                    <span>Canteen GST (5%)</span>
+                    <span>GST (2%)</span>
                     <span className="font-bold text-slate-900 dark:text-[#F8FAFC]">₹{tax.toFixed(2)}</span>
                   </div>
 

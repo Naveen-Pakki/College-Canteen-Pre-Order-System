@@ -120,8 +120,8 @@ class CartControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userRegistrationId").value("23A91A0501"))
                 .andExpect(jsonPath("$.subtotal").value(80.00))
-                .andExpect(jsonPath("$.tax").value(4.00))
-                .andExpect(jsonPath("$.grandTotal").value(84.00))
+                .andExpect(jsonPath("$.tax").value(1.60))
+                .andExpect(jsonPath("$.grandTotal").value(81.60))
                 .andExpect(jsonPath("$.items[0].foodName").value("Idli (3 pcs)"));
     }
 

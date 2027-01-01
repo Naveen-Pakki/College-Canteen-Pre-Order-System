@@ -88,8 +88,8 @@ public class OrderService {
         this.paymentRepository = paymentRepository;
     }
 
-    // Standard 5% GST tax rate for university canteen food operations
-    private static final BigDecimal TAX_RATE = new BigDecimal("0.05");
+    // Standard 2% GST tax rate for university canteen food operations
+    private static final BigDecimal TAX_RATE = new BigDecimal("0.02");
 
     /**
      * Resolves the authenticated user from Spring Security context.
@@ -165,7 +165,7 @@ public class OrderService {
                     cartItem.getQuantity(), food.getFoodName(), food.getId(), user.getRegistrationId());
         }
 
-        // 5. Calculate Subtotal, Tax, and Grand Total
+        // 5. Calculate combined Subtotal first, then compute 2% GST once on combined Subtotal
         BigDecimal subtotal = BigDecimal.ZERO;
         for (CartItem cartItem : cart.getItems()) {
             FoodItem food = cartItem.getFoodItem();
@@ -173,6 +173,7 @@ public class OrderService {
             subtotal = subtotal.add(itemTotal);
         }
 
+        subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
         BigDecimal tax = subtotal.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
         BigDecimal grandTotal = subtotal.add(tax).setScale(2, RoundingMode.HALF_UP);
 

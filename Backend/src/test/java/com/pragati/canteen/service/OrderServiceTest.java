@@ -194,10 +194,10 @@ class OrderServiceTest {
 
         // 2 Idli @ 40 = 80; 1 Dosa @ 50 = 50 -> Subtotal = 130
         assertThat(order.getSubtotal()).isEqualByComparingTo("130.00");
-        // 5% Tax of 130 = 6.50
-        assertThat(order.getTax()).isEqualByComparingTo("6.50");
-        // Total = 136.50
-        assertThat(order.getTotalAmount()).isEqualByComparingTo("136.50");
+        // 2% Tax of 130 = 2.60
+        assertThat(order.getTax()).isEqualByComparingTo("2.60");
+        // Total = 132.60
+        assertThat(order.getTotalAmount()).isEqualByComparingTo("132.60");
 
         // Verify stock was decremented atomically
         assertThat(idliFood.getAvailableStock()).isEqualTo(48); // 50 - 2
@@ -210,6 +210,54 @@ class OrderServiceTest {
         assertThat(order.getItems()).hasSize(2);
         assertThat(order.getItems().get(0).getFoodName()).isEqualTo("Idli (3 pcs)");
         assertThat(order.getItems().get(0).getCategoryName()).isEqualTo("Breakfast");
+    }
+
+    @Test
+    @DisplayName("2% GST is calculated once on combined order subtotal (not summed per item)")
+    void testPlaceOrder_CombinedSubtotalGstCalculation() {
+        FoodItem coolDrink = FoodItem.builder()
+                .id(201L).foodName("Cool Drink").category(category)
+                .price(new BigDecimal("25.00")).availableStock(20)
+                .active(true).availableToday(true).mealType(MealType.ALL_DAY).build();
+        FoodItem chai = FoodItem.builder()
+                .id(202L).foodName("Irani Chai").category(category)
+                .price(new BigDecimal("15.00")).availableStock(20)
+                .active(true).availableToday(true).mealType(MealType.ALL_DAY).build();
+        FoodItem snackA = FoodItem.builder()
+                .id(203L).foodName("Snack A").category(category)
+                .price(new BigDecimal("12.20")).availableStock(20)
+                .active(true).availableToday(true).mealType(MealType.ALL_DAY).build();
+        FoodItem snackB = FoodItem.builder()
+                .id(204L).foodName("Snack B").category(category)
+                .price(new BigDecimal("12.20")).availableStock(20)
+                .active(true).availableToday(true).mealType(MealType.ALL_DAY).build();
+
+        foodDb.put(201L, coolDrink);
+        foodDb.put(202L, chai);
+        foodDb.put(203L, snackA);
+        foodDb.put(204L, snackB);
+
+        // Example 1: Item A (₹25) + Item B (₹15) -> Subtotal ₹40 -> GST (2%) ₹0.80 -> Total ₹40.80
+        Cart cart1 = Cart.builder().id(10L).user(studentUser).items(new ArrayList<>()).build();
+        cart1.addItem(CartItem.builder().id(301L).foodItem(coolDrink).quantity(1).build());
+        cart1.addItem(CartItem.builder().id(302L).foodItem(chai).quantity(1).build());
+        cartDb.put(1L, cart1);
+
+        OrderDto order1 = orderService.placeOrder(OrderPlacementRequest.builder().paymentMethod("DEMO_PAYMENT").build());
+        assertThat(order1.getSubtotal()).isEqualByComparingTo("40.00");
+        assertThat(order1.getTax()).isEqualByComparingTo("0.80");
+        assertThat(order1.getTotalAmount()).isEqualByComparingTo("40.80");
+
+        // Example 2: ₹12.20 + ₹12.20 -> Combined subtotal ₹24.40 -> 2% GST = ₹0.49 (NOT ₹0.24 + ₹0.24 = ₹0.48)
+        Cart cart2 = Cart.builder().id(11L).user(studentUser).items(new ArrayList<>()).build();
+        cart2.addItem(CartItem.builder().id(303L).foodItem(snackA).quantity(1).build());
+        cart2.addItem(CartItem.builder().id(304L).foodItem(snackB).quantity(1).build());
+        cartDb.put(1L, cart2);
+
+        OrderDto order2 = orderService.placeOrder(OrderPlacementRequest.builder().paymentMethod("DEMO_PAYMENT").build());
+        assertThat(order2.getSubtotal()).isEqualByComparingTo("24.40");
+        assertThat(order2.getTax()).isEqualByComparingTo("0.49");
+        assertThat(order2.getTotalAmount()).isEqualByComparingTo("24.89");
     }
 
     @Test

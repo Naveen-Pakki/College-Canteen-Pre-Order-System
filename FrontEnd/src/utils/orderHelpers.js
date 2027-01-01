@@ -200,3 +200,28 @@ export function normalizeFoodDto(dto) {
     orderingWindowMessage: dto.orderingWindowMessage || 'Available'
   };
 }
+
+export const CANTEEN_GST_RATE = 0.02;
+
+/**
+ * Calculates order totals identically to backend BigDecimal (HALF_UP):
+ * 1. Sums all item prices after applying quantities into a single combined subtotal.
+ * 2. Calculates 2% GST once on that combined subtotal (rounded HALF_UP to 2 decimals).
+ * 3. Adds GST to combined subtotal to produce final total.
+ */
+export function calculateCombinedOrderTotals(items = []) {
+  const subtotalPaise = (Array.isArray(items) ? items : []).reduce((acc, item) => {
+    const unitPaise = Math.round(Number(item?.price ?? item?.unitPrice ?? item?.unitPriceSnapshot ?? 0) * 100);
+    const qty = Number(item?.quantity ?? 0);
+    return acc + unitPaise * qty;
+  }, 0);
+
+  const taxPaise = Math.floor((subtotalPaise * 2 + 50) / 100);
+  const totalPaise = subtotalPaise + taxPaise;
+
+  return {
+    subtotal: subtotalPaise / 100,
+    tax: taxPaise / 100,
+    totalAmount: totalPaise / 100
+  };
+}

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { cartAPI, resolveMediaUrl } from '../services/api';
+import { calculateCombinedOrderTotals } from '../utils/orderHelpers';
 
 const CartContext = createContext();
 
@@ -75,12 +76,13 @@ export const CartProvider = ({ children }) => {
 
     const rawItems = Array.isArray(dto.items) ? dto.items : (Array.isArray(dto.cartItems) ? dto.cartItems : []);
     const normalized = rawItems.map(normalizeCartItem).filter(Boolean);
+    const computed = calculateCombinedOrderTotals(normalized);
 
     setCartItems(normalized);
     setItemCount(Number(dto.totalItemCount ?? dto.itemCount ?? normalized.reduce((s, i) => s + i.quantity, 0)));
-    setSubtotal(Number(dto.subtotal ?? 0));
-    setTax(Number(dto.tax ?? 0));
-    setGrandTotal(Number(dto.grandTotal ?? dto.totalAmount ?? 0));
+    setSubtotal(Number(dto.subtotal ?? computed.subtotal));
+    setTax(Number(dto.tax ?? computed.tax));
+    setGrandTotal(Number(dto.grandTotal ?? dto.totalAmount ?? computed.totalAmount));
     setHasInvalidItems(Boolean(dto.hasInvalidItems));
   }, []);
 

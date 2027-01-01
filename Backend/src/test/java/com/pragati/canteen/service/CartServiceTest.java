@@ -2,6 +2,7 @@ package com.pragati.canteen.service;
 
 import com.pragati.canteen.dto.AddToCartRequest;
 import com.pragati.canteen.dto.CartDto;
+import com.pragati.canteen.dto.CartItemDto;
 import com.pragati.canteen.dto.UpdateCartItemRequest;
 import com.pragati.canteen.entity.*;
 import com.pragati.canteen.enums.MealType;
@@ -188,10 +189,10 @@ class CartServiceTest {
         assertThat(cart.getItems().get(0).getUnitPrice()).isEqualByComparingTo("40.00");
         assertThat(cart.getItems().get(0).getItemSubtotal()).isEqualByComparingTo("80.00");
 
-        // Subtotal: 80.00, Tax (5%): 4.00, Grand Total: 84.00
+        // Subtotal: 80.00, Tax (2%): 1.60, Grand Total: 81.60
         assertThat(cart.getSubtotal()).isEqualByComparingTo("80.00");
-        assertThat(cart.getTax()).isEqualByComparingTo("4.00");
-        assertThat(cart.getGrandTotal()).isEqualByComparingTo("84.00");
+        assertThat(cart.getTax()).isEqualByComparingTo("1.60");
+        assertThat(cart.getGrandTotal()).isEqualByComparingTo("81.60");
 
         // Verify stock in database was NOT deducted
         assertThat(idliFood.getAvailableStock()).isEqualTo(50);
@@ -316,6 +317,114 @@ class CartServiceTest {
         CartDto studentCartAfter = cartService.getCartForCurrentUser();
         assertThat(studentCartAfter.getItems()).hasSize(1);
         assertThat(studentCartAfter.getItems().get(0).getQuantity()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("2% GST calculation matches exact ₹100 -> ₹2 GST -> ₹102 total and rounds HALF_UP")
+    void testTwoPercentGstCalculation() {
+        CartDto cartHundred = CartDto.create(2L, 10L, "23A91A0501", "Sai Vardhan", List.of(
+                CartItemDto.builder()
+                        .id(201L)
+                        .foodItemId(102L)
+                        .foodName("Crispy Masala Dosa")
+                        .unitPrice(new BigDecimal("50.00"))
+                        .quantity(2)
+                        .itemSubtotal(new BigDecimal("100.00"))
+                        .active(true)
+                        .availableToday(true)
+                        .stockSufficient(true)
+                        .orderingWindowOpen(true)
+                        .build()
+        ));
+
+        assertThat(cartHundred.getSubtotal()).isEqualByComparingTo("100.00");
+        assertThat(cartHundred.getTax()).isEqualByComparingTo("2.00");
+        assertThat(cartHundred.getGrandTotal()).isEqualByComparingTo("102.00");
+
+        // Verify HALF_UP rounding (e.g., 15.25 * 0.02 = 0.305 -> 0.31)
+        CartDto cartRounded = CartDto.create(3L, 10L, "23A91A0501", "Sai Vardhan", List.of(
+                CartItemDto.builder()
+                        .id(202L)
+                        .foodItemId(103L)
+                        .foodName("Special Chai")
+                        .unitPrice(new BigDecimal("15.25"))
+                        .quantity(1)
+                        .itemSubtotal(new BigDecimal("15.25"))
+                        .active(true)
+                        .availableToday(true)
+                        .stockSufficient(true)
+                        .orderingWindowOpen(true)
+                        .build()
+        ));
+
+        assertThat(cartRounded.getSubtotal()).isEqualByComparingTo("15.25");
+        assertThat(cartRounded.getTax()).isEqualByComparingTo("0.31");
+        assertThat(cartRounded.getGrandTotal()).isEqualByComparingTo("15.56");
+
+        // Item A (₹25) + Item B (₹15) -> Subtotal: ₹40.00 -> GST (2%): ₹0.80 -> Total: ₹40.80
+        CartDto cartCombined = CartDto.create(4L, 10L, "23A91A0501", "Sai Vardhan", List.of(
+                CartItemDto.builder()
+                        .id(203L)
+                        .foodItemId(104L)
+                        .foodName("Cool Drink")
+                        .unitPrice(new BigDecimal("25.00"))
+                        .quantity(1)
+                        .itemSubtotal(new BigDecimal("25.00"))
+                        .active(true)
+                        .availableToday(true)
+                        .stockSufficient(true)
+                        .orderingWindowOpen(true)
+                        .build(),
+                CartItemDto.builder()
+                        .id(204L)
+                        .foodItemId(105L)
+                        .foodName("Irani Chai")
+                        .unitPrice(new BigDecimal("15.00"))
+                        .quantity(1)
+                        .itemSubtotal(new BigDecimal("15.00"))
+                        .active(true)
+                        .availableToday(true)
+                        .stockSufficient(true)
+                        .orderingWindowOpen(true)
+                        .build()
+        ));
+
+        assertThat(cartCombined.getSubtotal()).isEqualByComparingTo("40.00");
+        assertThat(cartCombined.getTax()).isEqualByComparingTo("0.80");
+        assertThat(cartCombined.getGrandTotal()).isEqualByComparingTo("40.80");
+
+        // Anti-per-item GST proof: ₹12.20 + ₹12.20 = ₹24.40 combined subtotal
+        // Combined GST = 24.40 * 0.02 = 0.488 -> ₹0.49 (NOT 0.24 + 0.24 = 0.48)
+        CartDto cartNoPerItemGst = CartDto.create(5L, 10L, "23A91A0501", "Sai Vardhan", List.of(
+                CartItemDto.builder()
+                        .id(205L)
+                        .foodItemId(106L)
+                        .foodName("Item A")
+                        .unitPrice(new BigDecimal("12.20"))
+                        .quantity(1)
+                        .itemSubtotal(new BigDecimal("12.20"))
+                        .active(true)
+                        .availableToday(true)
+                        .stockSufficient(true)
+                        .orderingWindowOpen(true)
+                        .build(),
+                CartItemDto.builder()
+                        .id(206L)
+                        .foodItemId(107L)
+                        .foodName("Item B")
+                        .unitPrice(new BigDecimal("12.20"))
+                        .quantity(1)
+                        .itemSubtotal(new BigDecimal("12.20"))
+                        .active(true)
+                        .availableToday(true)
+                        .stockSufficient(true)
+                        .orderingWindowOpen(true)
+                        .build()
+        ));
+
+        assertThat(cartNoPerItemGst.getSubtotal()).isEqualByComparingTo("24.40");
+        assertThat(cartNoPerItemGst.getTax()).isEqualByComparingTo("0.49");
+        assertThat(cartNoPerItemGst.getGrandTotal()).isEqualByComparingTo("24.89");
     }
 }
 
